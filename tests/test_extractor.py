@@ -78,3 +78,68 @@ def test_skip_unsafe_path(tmp_path):
     )
 
     assert result["skipped"]["../../etc/passwd"] == "Unsafe path"
+
+
+from app.services.project_scanner import extractor
+
+
+def test_priority_based_extraction(tmp_path, monkeypatch):
+
+    # Keep limits small for testing
+    monkeypatch.setattr(extractor, "MAX_FILE_SIZE", 10)
+    monkeypatch.setattr(extractor, "MAX_TOTAL_SIZE", 10)
+
+    (tmp_path / "app").mkdir()
+
+    # Create project files
+    (tmp_path / "requirements.txt").write_text("123456")
+    (tmp_path / "app" / "main.py").write_text("abcdef")
+    (tmp_path / "app" / "routes.py").write_text("1234")
+    (tmp_path / "README.md").write_text("abcdef")
+
+    # Deliberately provide files in the wrong order
+    selected_files = [
+        "README.md",
+        "app/routes.py",
+        "app/main.py",
+        "requirements.txt",
+    ]
+
+    result = extractor.extract_file_contents(
+        tmp_path,
+        selected_files
+    )
+
+    # Priority 0 file gets extracted first
+    assert "requirements.txt" in result["contents"]
+
+    # Priority 1 file cannot fit in remaining budget
+    assert "app/main.py" in result["pending"]
+
+    # Priority 2 file fits in the remaining 4 bytes
+    assert "app/routes.py" in result["contents"]
+
+    # Priority 3 file remains pending
+    assert "README.md" in result["pending"]
+
+    assert result["total_size"] == 10
+
+
+def test_files_exceeding_total_budget_are_pending(tmp_path, monkeypatch):
+
+    import app.services.project_scanner.extractor as extractor
+
+    monkeypatch.setattr(extractor, "MAX_FILE_SIZE", 1024)
+    monkeypatch.setattr(extractor, "MAX_TOTAL_SIZE", 100)
+
+    (tmp_path / "main.py").write_text("A" * 60)
+    (tmp_path / "database.py").write_text("B" * 60)
+
+    result = extractor.extract_file_contents(
+        tmp_path,
+        ["main.py", "database.py"],
+    )
+
+    assert "main.py" in result["contents"]
+    assert "database.py" in result["pending"]
+    assert result["total_size"] == 60

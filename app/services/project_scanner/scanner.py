@@ -2,217 +2,142 @@
 import os
 from pathlib import Path
 
-
-# Directories that should not be traversed
 IGNORED_DIRECTORIES = {
-    ".git",
-    ".hg",
-    ".svn",
-    "__pycache__",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".tox",
-    ".venv",
-    "venv",
-    "env",
-    "node_modules",
-    ".next",
-    ".nuxt",
-    ".angular",
-    "dist",
-    "build",
-    "coverage",
-    ".idea",
-    ".vscode",
+    ".git", ".hg", ".svn", "__pycache__",
+    ".pytest_cache", ".mypy_cache", ".ruff_cache",
+    ".tox", ".venv", "venv", "env",
+    "node_modules", ".next", ".nuxt", ".angular",
+    "dist", "build", "coverage", ".idea", ".vscode",
 }
 
-
-# Important files regardless of extension
 IMPORTANT_FILENAMES = {
-    "Dockerfile",
-    "Dockerfile.dev",
-    "docker-compose.yml",
-    "docker-compose.yaml",
-    "compose.yml",
-    "compose.yaml",
-    ".dockerignore",
-    "requirements.txt",
-    "pyproject.toml",
-    "Pipfile",
-    "Pipfile.lock",
-    "poetry.lock",
-    "uv.lock",
-    "setup.py",
-    "setup.cfg",
-    "package.json",
-    "package-lock.json",
-    "yarn.lock",
-    "pnpm-lock.yaml",
-    "bun.lockb",
-    "bun.lock",
-    "pom.xml",
-    "build.gradle",
-    "build.gradle.kts",
-    "settings.gradle",
-    "settings.gradle.kts",
-    "gradle.properties",
-    "Cargo.toml",
-    "Cargo.lock",
-    "go.mod",
-    "go.sum",
-    "Gemfile",
-    "Gemfile.lock",
-    "composer.json",
-    "composer.lock",
-    "Makefile",
-    "README",
-    "README.md",
-    "README.txt",
-    "Procfile",
-    ".nvmrc",
-    ".node-version",
-    ".python-version",
+    "dockerfile", "dockerfile.dev",
+    "docker-compose.yml", "docker-compose.yaml",
+    "compose.yml", "compose.yaml", ".dockerignore",
+    "requirements.txt", "pyproject.toml",
+    "pipfile", "pipfile.lock", "poetry.lock", "uv.lock",
+    "setup.py", "setup.cfg",
+    "package.json", "package-lock.json",
+    "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb",
+    "pom.xml", "build.gradle", "build.gradle.kts",
+    "settings.gradle", "settings.gradle.kts",
+    "gradle.properties", "cargo.toml", "cargo.lock",
+    "go.mod", "go.sum", "gemfile", "gemfile.lock",
+    "composer.json", "composer.lock",
+    "makefile", "procfile",
+    ".nvmrc", ".node-version", ".python-version",
     "tsconfig.json",
 }
 
-
-# Relevant source-code and configuration extensions
 RELEVANT_EXTENSIONS = {
-    ".py",
-    ".pyi",
-    ".js",
-    ".jsx",
-    ".mjs",
-    ".cjs",
-    ".ts",
-    ".tsx",
-    ".java",
-    ".kt",
-    ".kts",
-    ".go",
-    ".rs",
-    ".c",
-    ".cpp",
-    ".h",
-    ".hpp",
-    ".cs",
-    ".php",
-    ".rb",
-    ".swift",
-    ".scala",
-    ".sh",
-    ".bash",
-    ".sql",
-    ".html",
-    ".css",
-    ".scss",
-    ".json",
-    ".yaml",
-    ".yml",
-    ".toml",
-    ".xml",
-    ".ini",
-    ".cfg",
-    ".properties",
-    ".md",
-    ".txt",
+    ".py", ".pyi", ".js", ".jsx", ".mjs", ".cjs",
+    ".ts", ".tsx", ".java", ".kt", ".kts",
+    ".go", ".rs", ".c", ".cpp", ".h", ".hpp",
+    ".cs", ".php", ".rb", ".swift", ".scala",
+    ".sh", ".bash", ".sql", ".html", ".css", ".scss",
+    ".json", ".yaml", ".yml", ".toml", ".xml",
+    ".ini", ".cfg", ".properties", ".md", ".txt",
+}
+
+ENTRYPOINT_FILES = {
+    "main.py", "app.py", "server.py", "index.py",
+    "manage.py", "wsgi.py", "asgi.py",
+    "main.js", "server.js", "index.js", "app.js",
+    "main.ts", "server.ts", "index.ts", "app.ts",
+    "main.go", "main.rs", "main.java",
+    "settings.py", "config.py",
+    "application.properties", "application.yml",
+    "application.yaml",
+}
+
+LOW_PRIORITY_DIRECTORIES = {
+    "tests", "test", "docs", "examples", "samples",
+}
+
+LOW_PRIORITY_FILES = {
+    "readme", "readme.md", "readme.txt",
+    "changelog.md", "contributing.md",
 }
 
 
-def _should_include_file(file_path: Path) -> bool:
-    """
-    Determine whether a file is relevant for project analysis.
+def should_include_file(file_path: Path) -> bool:
+    return (
+        file_path.name.lower() in IMPORTANT_FILENAMES
+        or file_path.suffix.lower() in RELEVANT_EXTENSIONS
+    )
 
-    A file is included if:
-    1. Its filename belongs to IMPORTANT_FILENAMES.
-    2. Its extension belongs to RELEVANT_EXTENSIONS.
-    """
 
-    filename = file_path.name
+def get_priority(file_path: str) -> int:
+    path = Path(file_path)
+    name = path.name.lower()
 
-    if filename in IMPORTANT_FILENAMES:
-        return True
+    if name in IMPORTANT_FILENAMES:
+        return 0
 
-    if file_path.suffix.lower() in RELEVANT_EXTENSIONS:
-        return True
+    if name in ENTRYPOINT_FILES:
+        return 1
 
-    return False
+    if (
+        name in LOW_PRIORITY_FILES
+        or any(
+            part.lower() in LOW_PRIORITY_DIRECTORIES
+            for part in path.parts[:-1]
+        )
+    ):
+        return 3
 
+    return 2
+
+def prioritize_files(selected_files: list[str]) -> list[str]:
+    return sorted(
+        selected_files,
+        key=lambda path: (
+            get_priority(path),
+            path.casefold(),
+        ),
+    )
 
 def scan_project(project_root: str | Path) -> list[str]:
-    """
-    Recursively scan a project directory and return
-    relevant file paths relative to the project root.
-
-    Args:
-        project_root: Root directory of the uploaded project.
-
-    Returns:
-        Sorted list of relevant relative file paths.
-
-    Raises:
-        FileNotFoundError: If the project directory does not exist.
-        NotADirectoryError: If the supplied path is not a directory.
-        PermissionError: If the root directory cannot be accessed.
-    """
-
     root = Path(project_root).expanduser()
 
     if not root.exists():
-        raise FileNotFoundError(
-            f"Project directory does not exist: {root}"
-        )
+        raise FileNotFoundError(f"Project not found: {root}")
 
     if not root.is_dir():
-        raise NotADirectoryError(
-            f"Provided path is not a directory: {root}"
-        )
+        raise NotADirectoryError(f"Not a directory: {root}")
 
     root = root.resolve()
-
     selected_files = []
 
-    def handle_walk_error(error):
+    def handle_error(error):
         raise error
 
     for current_root, directories, files in os.walk(
         root,
         topdown=True,
         followlinks=False,
-        onerror=handle_walk_error,
+        onerror=handle_error,
     ):
-
         current_path = Path(current_root)
 
-        # Remove ignored directories and symbolic links
         directories[:] = sorted(
-            directory
-            for directory in directories
+            directory for directory in directories
             if directory not in IGNORED_DIRECTORIES
             and not (current_path / directory).is_symlink()
         )
 
         for filename in files:
-
             file_path = current_path / filename
 
-            # Ignore symbolic links
-            if file_path.is_symlink():
+            if file_path.is_symlink() or not file_path.is_file():
                 continue
 
-            # Only process regular files
-            if not file_path.is_file():
-                continue
+            if should_include_file(file_path):
+                selected_files.append(
+                    file_path.relative_to(root).as_posix()
+                )
 
-            # Apply filename and extension filtering
-            if not _should_include_file(file_path):
-                continue
-
-            # Convert absolute path into relative path
-            relative_path = file_path.relative_to(root)
-
-            selected_files.append(relative_path.as_posix())
-
-    # Ensure deterministic output
-    return sorted(selected_files)
+    return sorted(
+        selected_files,
+        key=lambda path: (get_priority(path), path.casefold()),
+    )

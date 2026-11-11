@@ -23,9 +23,9 @@ def test_scan_valid_project(tmp_path):
     result = scan_project(tmp_path)
 
     assert result == [
-        "README.md",
-        "main.py",
-        "requirements.txt",
+    "requirements.txt",
+    "main.py",
+    "README.md",
     ]
 
 
@@ -90,13 +90,13 @@ def test_extension_based_filtering(tmp_path):
 
     result = scan_project(tmp_path)
 
-    assert result == sorted([
-        "main.py",
-        "server.js",
-        "App.java",
-        "main.go",
-        "styles.css",
-    ])
+    assert result == [
+    "main.go",
+    "main.py",
+    "server.js",
+    "App.java",
+    "styles.css",
+]
 
 
 def test_exclude_irrelevant_files(tmp_path):
