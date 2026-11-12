@@ -1,0 +1,110 @@
+/*
+  Design tokens.
+  Aqua frame, bento panels and navy accents from the first reference;
+  greige sections, sage pills and serif display type from the second.
+*/
+:root {
+  --frame: #bfe2e1;
+  --panel: #dcf1f0;
+  --panel-strong: #cde9e8;
+  --surface: #ffffff;
+  --surface-soft: #f6fbfb;
+  --sand: #ddd6cf;
+  --sand-soft: #ebe6e1;
+
+  --ink: #19202c;
+  --ink-soft: #384252;
+  --muted: #5f6977;
+  --line: rgba(25, 32, 44, 0.12);
+  --line-strong: rgba(25, 32, 44, 0.22);
+
+  --navy: #19202c;
+  --navy-raised: #242d3c;
+  --on-navy: #f2f7f7;
+  --teal: #8fd0cd;
+  --teal-deep: #3f8f8b;
+  --sage: #5c6e5a;
+  --sage-hover: #4c5d4a;
+  --on-sage: #ffffff;
+
+  --ok: #2c7655;
+  --ok-bg: #d9efe3;
+  --run: #276a88;
+  --run-bg: #d8ecf5;
+  --warn: #8c6212;
+  --warn-bg: #f5e9cf;
+  --err: #a8433a;
+  --err-bg: #f6dcd8;
+  --idle: #5f6977;
+  --idle-bg: #e6eaee;
+
+  --code-bg: #19202c;
+  --code-ink: #dfe8ea;
+  --code-dim: #7c8796;
+  --code-key: #8fd0cd;
+  --code-string: #e7c98f;
+  --code-flag: #b9b2e8;
+
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-ui: "Manrope Variable", "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --radius-xl: 40px;
+  --radius-lg: 32px;
+  --radius-md: 22px;
+  --radius-sm: 14px;
+  --radius-pill: 999px;
+
+  --shadow-soft: 0 1px 2px rgba(25, 32, 44, 0.06), 0 8px 24px rgba(25, 32, 44, 0.06);
+  --shadow-lift: 0 2px 4px rgba(25, 32, 44, 0.08), 0 18px 40px rgba(25, 32, 44, 0.12);
+
+  --page-max: 1320px;
+  --gutter: clamp(16px, 3vw, 32px);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --frame: #0f1c1e;
+    --panel: #15272a;
+    --panel-strong: #1b3236;
+    --surface: #1a2227;
+    --surface-soft: #1f292f;
+    --sand: #24292b;
+    --sand-soft: #1d2224;
+
+    --ink: #e9f0f0;
+    --ink-soft: #c3ccd0;
+    --muted: #93a0a7;
+    --line: rgba(233, 240, 240, 0.12);
+    --line-strong: rgba(233, 240, 240, 0.22);
+
+    --navy: #0b1116;
+    --navy-raised: #18212a;
+    --on-navy: #eef5f5;
+    --teal: #7cc4c0;
+    --teal-deep: #8fd0cd;
+    --sage: #7f957c;
+    --sage-hover: #91a78e;
+    --on-sage: #0f1513;
+
+    --ok: #7fd1a5;
+    --ok-bg: #173327;
+    --run: #8cc8e6;
+    --run-bg: #16303d;
+    --warn: #e9c27a;
+    --warn-bg: #352b16;
+    --err: #f0a198;
+    --err-bg: #3a1f1c;
+    --idle: #a3adb4;
+    --idle-bg: #262f35;
+
+    --code-bg: #0b1116;
+
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.35), 0 18px 40px rgba(0, 0, 0, 0.35);
+
+    color-scheme: dark;
+  }
+}
