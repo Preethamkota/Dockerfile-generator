@@ -374,3 +374,35 @@ def test_unified_evidence_structure():
         for evidence in evidence_list:
             assert isinstance(evidence, dict)
             assert "file" in evidence
+
+
+def test_pipfile_dependencies_are_extracted():
+
+    from app.services.framework_detector.detector import (
+        extract_python_dependencies,
+        parse_pipfile,
+    )
+
+    content = (
+        "[[source]]\nurl = 'https://pypi.org/simple'\n\n"
+        "[packages]\nFlask = '==3.1.0'\ngunicorn = '*'\n\n"
+        "[dev-packages]\npytest = '*'\n"
+    )
+
+    assert parse_pipfile(content) == ["flask", "gunicorn", "pytest"]
+    assert parse_pipfile("not [valid toml") == []
+
+    result = extract_python_dependencies({"contents": {"Pipfile": content}})
+
+    assert result["evidence"]["flask"] == ["Pipfile"]
+
+
+def test_pipfile_framework_is_classified():
+
+    from app.services.framework_detector import analyze_dependencies
+
+    result = analyze_dependencies({
+        "contents": {"Pipfile": "[packages]\nflask = '*'\n"}
+    })
+
+    assert "Flask" in result["frameworks"]

@@ -108,6 +108,35 @@ def parse_pyproject_toml(content: str) -> list[str]:
     return sorted(dependencies)
 
 
+def parse_pipfile(content: str) -> list[str]:
+    """
+    Extract package names from a Pipfile.
+
+    Supports:
+        [packages]
+        [dev-packages]
+    """
+
+    try:
+        data = tomllib.loads(content)
+    except tomllib.TOMLDecodeError:
+        return []
+
+    dependencies = set()
+
+    for section in ("packages", "dev-packages"):
+
+        packages = data.get(section, {})
+
+        if not isinstance(packages, dict):
+            continue
+
+        for name in packages:
+            dependencies.add(normalize_package_name(name))
+
+    return sorted(dependencies)
+
+
 def extract_python_dependencies(extractor_output: dict) -> dict:
     """
     Extract Python dependencies from Extractor output.
@@ -129,6 +158,10 @@ def extract_python_dependencies(extractor_output: dict) -> dict:
         elif filename == "pyproject.toml":
 
             packages = parse_pyproject_toml(content)
+
+        elif filename == "pipfile":
+
+            packages = parse_pipfile(content)
 
         else:
             continue

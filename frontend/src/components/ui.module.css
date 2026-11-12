@@ -1,0 +1,153 @@
+/* Dark rounded-square arrow tile (first reference). */
+.tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--navy);
+  color: var(--on-navy);
+  text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.tile:hover {
+  background: var(--navy-raised);
+  transform: translate(2px, -2px);
+}
+
+.tileSmall {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.tileLarge {
+  width: 84px;
+  height: 84px;
+  border-radius: 26px;
+}
+
+/* Pill buttons (second reference). */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pillSage {
+  background: var(--sage);
+  color: var(--on-sage);
+}
+
+.pillSage:hover:not(:disabled) {
+  background: var(--sage-hover);
+}
+
+.pillOutline {
+  border-color: var(--ink);
+  background: transparent;
+  color: var(--ink);
+}
+
+.pillOutline:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.pillGhost {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.pillGhost:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
+.pillSmall {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  gap: 7px;
+}
+
+/* Status chip */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.chip::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.chip[data-tone="ok"] {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.chip[data-tone="run"] {
+  background: var(--run-bg);
+  color: var(--run);
+}
+
+.chip[data-tone="run"]::before {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.chip[data-tone="warn"] {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.chip[data-tone="err"] {
+  background: var(--err-bg);
+  color: var(--err);
+}
+
+.chip[data-tone="idle"] {
+  background: var(--idle-bg);
+  color: var(--idle);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Copy button feedback */
+.copyDone {
+  color: var(--ok);
+}

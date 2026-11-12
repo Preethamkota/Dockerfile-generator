@@ -1,0 +1,131 @@
+.page {
+  display: grid;
+  gap: 22px;
+  padding-top: 28px;
+  padding-bottom: 72px;
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  background: var(--frame);
+}
+
+.headerPanel {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  margin-bottom: 8px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--ink);
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: clamp(42px, 5.5vw, 72px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.meta code {
+  font-size: 13px;
+}
+
+.sidePanel {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.backTile {
+  justify-self: end;
+}
+
+.sideText {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.actionError {
+  flex-basis: 100%;
+  color: var(--err);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.connection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.missing {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 48px;
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.missing h1 {
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 400;
+}
+
+@media (max-width: 860px) {
+  .frame {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+
+  .backTile {
+    display: none;
+  }
+}

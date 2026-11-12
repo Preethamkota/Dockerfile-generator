@@ -1,0 +1,145 @@
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--navy) 78%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-lift);
+}
+
+.field,
+.submitField {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.submitField {
+  justify-items: center;
+}
+
+.label {
+  padding-left: 6px;
+  color: color-mix(in srgb, var(--on-navy) 80%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 18px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  transition: border-color 0.2s ease;
+}
+
+.control:focus-within,
+button.control:focus-visible {
+  border-color: var(--teal);
+  outline: none;
+}
+
+.placeholder {
+  flex: 1;
+  color: var(--muted);
+}
+
+.value {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chevron {
+  flex: none;
+  color: var(--muted);
+}
+
+.input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+}
+
+.input::placeholder {
+  color: var(--muted);
+}
+
+.submit {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--teal);
+  color: var(--navy);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--teal) 85%, white);
+}
+
+.submit:disabled {
+  cursor: progress;
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid color-mix(in srgb, var(--navy) 25%, transparent);
+  border-top-color: var(--navy);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.error {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--err-bg);
+  color: var(--err);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .bar {
+    grid-template-columns: 1fr auto;
+  }
+
+  .field:first-child {
+    grid-column: 1 / -1;
+  }
+}
