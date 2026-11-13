@@ -126,6 +126,7 @@ def generate_repair(
         [SystemMessage(content=REPAIR_SYSTEM_PROMPT), HumanMessage(content=prompt)],
         max_attempts=settings.LLM_MAX_OUTPUT_ATTEMPTS,
         method=settings.LLM_STRUCTURED_OUTPUT_METHOD,
+        rate_limit_retries=settings.LLM_RATE_LIMIT_RETRIES,
     )
 
     return {

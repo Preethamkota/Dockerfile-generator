@@ -27,6 +27,12 @@ three attempts).
 
 ## Architecture
 
+![Self-correcting Dockerfile agent: 14 LangGraph nodes and 27 edges](docs/agent-graph.svg)
+
+The diagram is generated from the compiled graph
+(`python scripts/render_agent_graph.py --png`), and the script fails if
+any node or edge is missing.
+
 ```text
 Upload ─► Scanner ─► Extractor ─► Language ─► Framework ─► Static Analyzer
       ─► LLM Analyzer ─► Runtime Analyzer ─► Completeness ─► Strategy

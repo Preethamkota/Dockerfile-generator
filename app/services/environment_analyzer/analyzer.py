@@ -148,6 +148,7 @@ def analyze_runtime(
     system_packages = detect_system_packages(
         dependencies,
         (understanding.get("dependencies") or {}).get("system_packages", []),
+        primary.runtime,
     )
 
     fields = asdict(output)

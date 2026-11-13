@@ -1,0 +1,292 @@
+{
+  "selected_at": "2026-11-12T12:42:04.174208+00:00",
+  "rule": {
+    "source": "GitHub repository search, sorted by stars",
+    "query": "realworld <framework> in:name,description stars:>=3 size:<5000 archived:false fork:false language:<language>",
+    "per_query": [
+      {
+        "stack": "python",
+        "framework": "fastapi",
+        "languages": [
+          "Python"
+        ],
+        "count": 5
+      },
+      {
+        "stack": "python",
+        "framework": "flask",
+        "languages": [
+          "Python"
+        ],
+        "count": 1
+      },
+      {
+        "stack": "python",
+        "framework": "django",
+        "languages": [
+          "Python"
+        ],
+        "count": 2
+      },
+      {
+        "stack": "express",
+        "framework": "express",
+        "languages": [
+          "JavaScript",
+          "TypeScript"
+        ],
+        "count": 8
+      },
+      {
+        "stack": "spring_boot",
+        "framework": "spring",
+        "languages": [
+          "Java"
+        ],
+        "count": 8
+      }
+    ]
+  },
+  "repos": [
+    {
+      "stack": "python",
+      "query": "fastapi",
+      "repo": "slimovich/Realworld-fastapi-gino-template",
+      "url": "https://github.com/slimovich/Realworld-fastapi-gino-template",
+      "stars": 92,
+      "size_kb": 289,
+      "language": "Python",
+      "pushed_at": "2022-12-08T07:45:28Z"
+    },
+    {
+      "stack": "python",
+      "query": "fastapi",
+      "repo": "xiaozl/fastapi-realworld-example-app-mysql",
+      "url": "https://github.com/xiaozl/fastapi-realworld-example-app-mysql",
+      "stars": 79,
+      "size_kb": 91,
+      "language": "Python",
+      "pushed_at": "2020-02-26T08:46:06Z"
+    },
+    {
+      "stack": "python",
+      "query": "fastapi",
+      "repo": "art049/fastapi-odmantic-realworld-example",
+      "url": "https://github.com/art049/fastapi-odmantic-realworld-example",
+      "stars": 61,
+      "size_kb": 88,
+      "language": "Python",
+      "pushed_at": "2024-01-28T10:24:56Z"
+    },
+    {
+      "stack": "python",
+      "query": "fastapi",
+      "repo": "borys25ol/fastapi-realworld-backend",
+      "url": "https://github.com/borys25ol/fastapi-realworld-backend",
+      "stars": 57,
+      "size_kb": 466,
+      "language": "Python",
+      "pushed_at": "2026-01-26T22:04:34Z"
+    },
+    {
+      "stack": "python",
+      "query": "fastapi",
+      "repo": "adr1enbe4udou1n/fastapi-realworld-example-app",
+      "url": "https://github.com/adr1enbe4udou1n/fastapi-realworld-example-app",
+      "stars": 23,
+      "size_kb": 2648,
+      "language": "Python",
+      "pushed_at": "2026-10-22T17:18:34Z"
+    },
+    {
+      "stack": "python",
+      "query": "flask",
+      "repo": "DataDog/flask-realworld-example-app",
+      "url": "https://github.com/DataDog/flask-realworld-example-app",
+      "stars": 3,
+      "size_kb": 276,
+      "language": "Python",
+      "pushed_at": "2026-09-07T08:53:10Z"
+    },
+    {
+      "stack": "python",
+      "query": "django",
+      "repo": "c4ffein/realworld-django-ninja",
+      "url": "https://github.com/c4ffein/realworld-django-ninja",
+      "stars": 23,
+      "size_kb": 2243,
+      "language": "Python",
+      "pushed_at": "2026-11-02T20:22:01Z"
+    },
+    {
+      "stack": "python",
+      "query": "django",
+      "repo": "wwj718/realworld_django",
+      "url": "https://github.com/wwj718/realworld_django",
+      "stars": 4,
+      "size_kb": 57,
+      "language": "Python",
+      "pushed_at": "2017-10-21T13:16:40Z"
+    },
+    {
+      "stack": "express",
+      "query": "express",
+      "repo": "gothinkster/node-express-realworld-example-app",
+      "url": "https://github.com/gothinkster/node-express-realworld-example-app",
+      "stars": 3798,
+      "size_kb": 345,
+      "language": "TypeScript",
+      "pushed_at": "2024-05-01T21:56:04Z"
+    },
+    {
+      "stack": "express",
+      "query": "express",
+      "repo": "skopekreep/typescript-node-express-realworld-example-app",
+      "url": "https://github.com/skopekreep/typescript-node-express-realworld-example-app",
+      "stars": 150,
+      "size_kb": 711,
+      "language": "TypeScript",
+      "pushed_at": "2022-12-22T17:44:42Z"
+    },
+    {
+      "stack": "express",
+      "query": "express",
+      "repo": "TonyMckes/conduit-realworld-example-app",
+      "url": "https://github.com/TonyMckes/conduit-realworld-example-app",
+      "stars": 125,
+      "size_kb": 2660,
+      "language": "JavaScript",
+      "pushed_at": "2026-06-01T14:37:08Z"
+    },
+    {
+      "stack": "express",
+      "query": "express",
+      "repo": "tanem/express-bookshelf-realworld-example-app",
+      "url": "https://github.com/tanem/express-bookshelf-realworld-example-app",
+      "stars": 95,
+      "size_kb": 4496,
+      "language": "JavaScript",
+      "pushed_at": "2026-11-11T18:23:54Z"
+    },
+    {
+      "stack": "express",
+      "query": "express",
+      "repo": "Varun-Hegde/Conduit_NodeJS",
+      "url": "https://github.com/Varun-Hegde/Conduit_NodeJS",
+      "stars": 47,
+      "size_kb": 120,
+      "language": "JavaScript",
+      "pushed_at": "2022-10-03T13:57:21Z"
+    },
+    {
+      "stack": "express",
+      "query": "express",
+      "repo": "winterrrrrff/realWorld-server",
+      "url": "https://github.com/winterrrrrff/realWorld-server",
+      "stars": 43,
+      "size_kb": 106,
+      "language": "JavaScript",
+      "pushed_at": "2022-12-30T02:41:31Z"
+    },
+    {
+      "stack": "express",
+      "query": "express",
+      "repo": "DarkMage108/DarkMage108-node-express-sequelize-nextjs-realworld-example-app-Alternate-Conduit-App",
+      "url": "https://github.com/DarkMage108/DarkMage108-node-express-sequelize-nextjs-realworld-example-app-Alternate-Conduit-App",
+      "stars": 15,
+      "size_kb": 252,
+      "language": "TypeScript",
+      "pushed_at": "2025-05-19T10:30:10Z"
+    },
+    {
+      "stack": "express",
+      "query": "express",
+      "repo": "jacobstern/typescript-handlebars-realworld",
+      "url": "https://github.com/jacobstern/typescript-handlebars-realworld",
+      "stars": 13,
+      "size_kb": 398,
+      "language": "TypeScript",
+      "pushed_at": "2024-02-03T20:25:13Z"
+    },
+    {
+      "stack": "spring_boot",
+      "query": "spring",
+      "repo": "gothinkster/spring-boot-realworld-example-app",
+      "url": "https://github.com/gothinkster/spring-boot-realworld-example-app",
+      "stars": 1599,
+      "size_kb": 759,
+      "language": "Java",
+      "pushed_at": "2024-07-13T10:14:03Z"
+    },
+    {
+      "stack": "spring_boot",
+      "query": "spring",
+      "repo": "raeperd/realworld-springboot-java",
+      "url": "https://github.com/raeperd/realworld-springboot-java",
+      "stars": 240,
+      "size_kb": 1589,
+      "language": "Java",
+      "pushed_at": "2026-11-02T12:48:49Z"
+    },
+    {
+      "stack": "spring_boot",
+      "query": "spring",
+      "repo": "1chz/realworld-java21-springboot3",
+      "url": "https://github.com/1chz/realworld-java21-springboot3",
+      "stars": 200,
+      "size_kb": 1368,
+      "language": "Java",
+      "pushed_at": "2025-09-18T16:01:42Z"
+    },
+    {
+      "stack": "spring_boot",
+      "query": "spring",
+      "repo": "borovikovd/realworld-backend-spring-ddd",
+      "url": "https://github.com/borovikovd/realworld-backend-spring-ddd",
+      "stars": 100,
+      "size_kb": 167,
+      "language": "Java",
+      "pushed_at": "2022-06-25T08:28:47Z"
+    },
+    {
+      "stack": "spring_boot",
+      "query": "spring",
+      "repo": "a-mountain/realworld-spring-webflux",
+      "url": "https://github.com/a-mountain/realworld-spring-webflux",
+      "stars": 29,
+      "size_kb": 166,
+      "language": "Java",
+      "pushed_at": "2021-09-13T09:07:10Z"
+    },
+    {
+      "stack": "spring_boot",
+      "query": "spring",
+      "repo": "alexey-lapin/realworld-backend-spring",
+      "url": "https://github.com/alexey-lapin/realworld-backend-spring",
+      "stars": 28,
+      "size_kb": 1354,
+      "language": "Java",
+      "pushed_at": "2026-11-11T02:09:32Z"
+    },
+    {
+      "stack": "spring_boot",
+      "query": "spring",
+      "repo": "gabrielgua/realworld-springboot",
+      "url": "https://github.com/gabrielgua/realworld-springboot",
+      "stars": 24,
+      "size_kb": 340,
+      "language": "Java",
+      "pushed_at": "2024-05-15T02:38:08Z"
+    },
+    {
+      "stack": "spring_boot",
+      "query": "spring",
+      "repo": "sivaprasadreddy/spring-realworld-conduit-api",
+      "url": "https://github.com/sivaprasadreddy/spring-realworld-conduit-api",
+      "stars": 17,
+      "size_kb": 186,
+      "language": "Java",
+      "pushed_at": "2026-08-03T00:50:48Z"
+    }
+  ]
+}

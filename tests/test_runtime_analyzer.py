@@ -644,3 +644,102 @@ def test_node_returns_serializable_state_update():
     assert config["runtime"]["value"] == "python"
     assert config["start_command"]["source"] == "source_code"
     assert isinstance(config["environment_variables"], list)
+
+
+def test_gradle_multi_module_spring_boot_with_catalog():
+
+    config = analyze_runtime({
+        "settings.gradle.kts": 'include("server:api", "module:core")',
+        "build.gradle.kts": "plugins {\n  java\n  alias(libs.plugins.spring.boot) apply false\n}",
+        "gradle/libs.versions.toml": (
+            '[plugins]\nspring-boot = { id = "org.springframework.boot", version = "3.4.1" }\n'
+        ),
+        "gradle/wrapper/gradle-wrapper.properties": "",
+        "server/api/build.gradle.kts": "dependencies { implementation(libs.spring.boot.starter.web) }",
+        "module/core/build.gradle.kts": "dependencies { }",
+    }, supported_stacks=["python", "express", "spring_boot"])
+
+    assert config.app_root == "."
+    assert config.framework.value == "Spring Boot"
+    assert config.build_command.value == "./gradlew bootJar -x test --no-daemon"
+    assert config.other_components == []
+
+
+def test_fastapi_factory_assignment():
+
+    config = analyze_runtime({
+        "requirements.txt": "fastapi\n",
+        "conduit/app.py": (
+            "from fastapi import FastAPI\n\n"
+            "def create_app() -> FastAPI:\n"
+            "    application = FastAPI()\n"
+            "    return application\n\n"
+            "app = create_app()\n"
+        ),
+    })
+
+    assert config.start_command.value == "uvicorn conduit.app:app --host 0.0.0.0 --port 8000"
+    assert config.start_command.source == "source_code"
+
+
+def test_fastapi_factory_without_module_app_uses_factory_flag():
+
+    config = analyze_runtime({
+        "requirements.txt": "fastapi\n",
+        "service/main.py": (
+            "from fastapi import FastAPI\n\n"
+            "def get_application():\n"
+            "    return FastAPI()\n"
+        ),
+    })
+
+    assert config.start_command.value == (
+        "uvicorn service.main:get_application --factory --host 0.0.0.0 --port 8000"
+    )
+
+
+def test_poetry_regenerates_stale_lock_only_when_needed():
+
+    config = analyze_runtime({
+        "pyproject.toml": "[tool.poetry]\nname='x'\n",
+        "poetry.lock": "",
+        "main.py": "if __name__ == '__main__':\n    pass\n",
+    })
+
+    assert "(poetry check --lock || poetry lock) && poetry install" in config.install_command.value
+
+
+def test_nested_requirement_files_are_followed():
+
+    config = analyze_runtime({
+        "requirements.txt": "# prod deps\n-r requirements/prod.txt\n",
+        "requirements/prod.txt": "-r base.txt\ngunicorn\n",
+        "requirements/base.txt": "flask\n",
+        "requirements/dev.txt": "pytest\n",
+        "app.py": "from flask import Flask\napp = Flask(__name__)\n",
+    })
+
+    assert config.dependency_files == [
+        "requirements.txt", "requirements/prod.txt", "requirements/base.txt",
+    ]
+    assert config.framework.value == "Flask"
+    assert config.start_command.value.startswith("gunicorn")
+
+
+def test_native_npm_modules_get_build_tools():
+
+    config = analyze_runtime({
+        "package.json": (
+            '{"scripts": {"start": "node index.js"},'
+            ' "dependencies": {"express": "4", "bcrypt": "5"}}'
+        ),
+    })
+
+    assert config.system_packages == ["python3", "make", "g++"]
+
+    plain = analyze_runtime({"package.json": EXPRESS_PACKAGE})
+
+    assert plain.system_packages == []
+
+
+EXPRESS_PACKAGE = '{"scripts": {"start": "node index.js"}, "dependencies": {"express": "4"}}'

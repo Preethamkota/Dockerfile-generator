@@ -16,7 +16,9 @@ You will receive, inside <build_data> tags:
 - files: files present in the build context (paths only)
 - previous_attempts: summaries of earlier failed attempts
 - current_dockerfile: the Dockerfile that failed
-- failure: error category, summary and an excerpt of the build log
+- failure: error category, summary, an excerpt of the build log and
+  hints: known fixes for recognised error messages (use them unless the
+  log clearly shows a different cause)
 
 RULES:
 - Fix the root cause shown in the build log. Make the smallest change

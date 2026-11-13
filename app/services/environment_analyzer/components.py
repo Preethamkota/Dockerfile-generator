@@ -113,6 +113,20 @@ def _is_ignored(path: str) -> bool:
     )
 
 
+def _is_requirements_file(relative: str) -> bool:
+    """requirements*.txt at the root or any .txt in requirements/."""
+
+    path = PurePosixPath(relative)
+
+    if path.suffix != ".txt":
+        return False
+
+    if len(path.parts) == 1:
+        return path.name.lower().startswith("requirements")
+
+    return len(path.parts) == 2 and path.parts[0].lower() == "requirements"
+
+
 def discover_components(contents: dict) -> list[Component]:
     """Find application roots from manifests and entry files."""
 
@@ -165,12 +179,43 @@ def discover_components(contents: dict) -> list[Component]:
         key=lambda root: (root != ".", len(PurePosixPath(root).parts)),
     )
 
+    # Their manifests are merged so module dependencies (e.g. Spring Boot
+    # starters declared only in a sub-module) are visible.
     for root in java_roots[1:]:
-        if any(
-            is_within(root + "/x", outer) and outer != root
-            for outer in java_roots
-        ):
-            components.pop((root, "java"), None)
+        outer = next(
+            (
+                candidate for candidate in java_roots
+                if candidate != root and is_within(root + "/x", candidate)
+                and (candidate, "java") in components
+            ),
+            None,
+        )
+        if outer is not None:
+            nested = components.pop((root, "java"))
+            components[(outer, "java")].manifests.extend(nested.manifests)
+
+    # Gradle version catalogs belong to the build that contains them;
+    # requirements-*.txt and requirements/*.txt belong to the Python app.
+    for component in components.values():
+
+        if component.runtime == "java":
+            extra = [
+                path for path in contents
+                if PurePosixPath(path).name == "libs.versions.toml"
+                and is_within(path, component.root)
+            ]
+        elif component.runtime == "python":
+            extra = [
+                path for path in contents
+                if is_within(path, component.root)
+                and _is_requirements_file(relative_to_root(path, component.root))
+            ]
+        else:
+            extra = []
+
+        component.manifests.extend(
+            path for path in extra if path not in component.manifests
+        )
 
     for component in components.values():
         analysis = analyze_dependencies({

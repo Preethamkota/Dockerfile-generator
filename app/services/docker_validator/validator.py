@@ -16,6 +16,7 @@ from app.services.docker_validator.evaluator import (
     analyze_build_failure,
     extract_excerpt,
     is_fixable_runtime_failure,
+    known_fixes,
     validate_image,
 )
 from app.services.docker_validator.executor import DockerExecutor
@@ -48,14 +49,14 @@ def _smoke_failure(smoke: dict, kind: str) -> ErrorAnalysis | None:
     if status == "start_failed":
         return ErrorAnalysis(
             "runtime_startup", "Container failed to start",
-            extract_excerpt(logs), True,
+            extract_excerpt(logs), True, known_fixes(logs),
         )
 
     if status == "exited_error" and kind in LONG_RUNNING and is_fixable_runtime_failure(logs):
         return ErrorAnalysis(
             "runtime_startup",
             "Container exited at start-up because of an image problem",
-            extract_excerpt(logs), True,
+            extract_excerpt(logs), True, known_fixes(logs),
         )
 
     return None

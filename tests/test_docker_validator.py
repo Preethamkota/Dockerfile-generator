@@ -499,3 +499,30 @@ def test_routing():
     assert route_after_evaluation({"build_decision": "retry"}) == "dockerfile_generator"
     assert route_after_evaluation({"build_decision": "give_up"}) == "error_output"
     assert route_after_evaluation({}) == "error_output"
+
+
+@pytest.mark.parametrize(
+    "log, category, hint",
+    [
+        ("pyproject.toml changed significantly since poetry.lock was last generated. Run `poetry lock` to fix",
+         "dependency_install", "poetry lock"),
+        ("ERROR: Could not open requirements file: [Errno 2] No such file: '/app/requirements/prod.txt'",
+         "missing_file", "copy the referenced requirements"),
+        ("gyp ERR! stack Error: Could not find any Python installation to use",
+         "dependency_install", "python3, make and g++"),
+        ("BUG! exception in phase 'semantic analysis' Unsupported class file major version 61",
+         "toolchain_mismatch", "Gradle wrapper"),
+        ("Error: pg_config executable not found.", "dependency_install", "libpq-dev"),
+    ],
+)
+def test_known_failures_get_repair_hints(log, category, hint):
+
+    analysis = analyze_build_failure(log)
+
+    assert analysis.category == category
+    assert any(hint in item for item in analysis.hints)
+
+
+def test_unrecognised_failure_has_no_hints():
+
+    assert analyze_build_failure("something odd happened").hints == []

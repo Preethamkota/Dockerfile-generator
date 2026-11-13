@@ -1,0 +1,166 @@
+0 done, 24 to run
+[1/24] slimovich/Realworld-fastapi-gino-template ... 2026-11-12 21:27:39 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 21:28:44 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 21:29:50 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 21:30:55 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=2 · 378.5s · tokens=3809
+[2/24] xiaozl/fastapi-realworld-example-app-mysql ... 2026-11-12 21:34:43 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 21:35:48 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 21:36:53 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 21:37:59 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-12 21:38:15 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 21:40:44 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 21:41:50 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 21:42:55 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 21:44:00 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=2 · 558.9s · tokens=4114
+[3/24] art049/fastapi-odmantic-realworld-example ... 2026-11-12 21:44:46 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 21:45:51 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 21:47:02 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 21:48:07 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-12 21:49:11 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 21:50:16 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 21:51:21 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 21:52:26 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=1 · 461.1s · tokens=0
+[4/24] borys25ol/fastapi-realworld-backend ... 2026-11-12 21:53:15 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 21:54:21 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 21:55:26 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 21:56:31 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=1 · 222.0s · tokens=0
+[5/24] adr1enbe4udou1n/fastapi-realworld-example-app ... 2026-11-12 21:57:39 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 21:58:45 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 21:59:50 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:00:55 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=1 · 206.3s · tokens=0
+[6/24] DataDog/flask-realworld-example-app ... 2026-11-12 22:01:51 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:02:56 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:04:01 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:05:06 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=2 · 269.7s · tokens=3628
+[7/24] c4ffein/realworld-django-ninja ... 2026-11-12 22:07:06 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:08:11 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:09:16 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:10:21 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-12 22:10:42 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:11:47 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:12:52 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:13:57 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=1 · 413.2s · tokens=0
+[8/24] wwj718/realworld_django ... 2026-11-12 22:14:48 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:15:54 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:16:59 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:18:04 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-12 22:18:34 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:19:39 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:20:44 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:21:49 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=1 · 427.3s · tokens=0
+[9/24] gothinkster/node-express-realworld-example-app ... 2026-11-12 22:22:37 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:23:43 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:24:49 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:25:54 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=1 · 214.1s · tokens=0
+[10/24] skopekreep/typescript-node-express-realworld-example-app ... 2026-11-12 22:26:55 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:28:00 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:29:07 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:30:12 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-12 22:31:42 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:32:47 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:33:52 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:34:57 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=2 · 483.7s · tokens=4578
+[11/24] TonyMckes/conduit-realworld-example-app ... 2026-11-12 22:35:44 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:36:49 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:37:54 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:38:59 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=1 · 253.2s · tokens=0
+[12/24] tanem/express-bookshelf-realworld-example-app ... 2026-11-12 22:40:42 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:41:47 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:42:52 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:43:57 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=1 · 235.2s · tokens=0
+[13/24] Varun-Hegde/Conduit_NodeJS ... 2026-11-12 22:45:22 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:46:27 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:47:32 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:48:37 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=1 · 263.3s · tokens=0
+[14/24] winterrrrrff/realWorld-server ... 2026-11-12 22:50:30 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:51:35 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:52:41 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:53:46 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=2 · 267.0s · tokens=2631
+[15/24] DarkMage108/DarkMage108-node-express-sequelize-nextjs-realworld-example-app-Alternate-Conduit-App ... 2026-11-12 22:55:43 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 22:56:48 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 22:57:53 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 22:58:59 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+failed · attempts=0 · 197.8s · tokens=0
+[16/24] jacobstern/typescript-handlebars-realworld ... 2026-11-12 22:59:45 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:00:50 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:01:55 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:03:00 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-12 23:03:47 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:04:52 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:05:57 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:07:02 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=1 · 438.4s · tokens=0
+[17/24] gothinkster/spring-boot-realworld-example-app ... 2026-11-12 23:07:49 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:08:54 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:09:59 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:11:04 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=1 · 308.6s · tokens=0
+[18/24] raeperd/realworld-springboot-java ... 2026-11-12 23:13:43 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:14:48 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:15:53 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:16:58 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=1 · 278.2s · tokens=0
+[19/24] 1chz/realworld-java21-springboot3 ... 2026-11-12 23:19:06 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:20:11 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:21:16 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:22:21 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-12 23:22:37 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:23:43 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:24:48 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:25:53 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=1 · 409.0s · tokens=0
+[20/24] borovikovd/realworld-backend-spring-ddd ... 2026-11-12 23:26:40 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:27:45 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:28:50 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:29:55 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-12 23:31:54 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:33:00 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:34:05 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:35:10 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=2 · 512.1s · tokens=5610
+[21/24] a-mountain/realworld-spring-webflux ... 2026-11-12 23:35:57 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:37:02 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:38:07 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:39:12 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-12 23:39:30 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:40:35 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:41:40 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:42:45 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=1 · 410.2s · tokens=0
+[22/24] alexey-lapin/realworld-backend-spring ... 2026-11-12 23:43:34 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:44:39 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:45:45 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:46:50 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-12 23:48:58 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:50:03 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:51:08 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:52:13 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=1 · 523.3s · tokens=0
+[23/24] gabrielgua/realworld-springboot ... 2026-11-12 23:53:00 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:54:05 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:55:10 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-12 23:56:15 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+success · attempts=1 · 214.8s · tokens=0
+[24/24] sivaprasadreddy/spring-realworld-conduit-api ... 2026-11-12 23:57:20 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-12 23:58:25 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-12 23:59:30 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-13 00:00:35 | ERROR | app.services.llm_analyzer.analyzer | LLM analysis failed: LLMRateLimitError: LLM provider rate limit exceeded
+2026-11-13 00:00:39 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (1/3)
+2026-11-13 00:01:44 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (2/3)
+2026-11-13 00:02:49 | WARNING | app.infrastructure.llm | LLM rate limit hit; waiting 65.0s (3/3)
+2026-11-13 00:03:54 | ERROR | app.services.dockerfile_generator.generator | Dockerfile generation failed: LLM provider rate limit exceeded
+failed · attempts=1 · 395.9s · tokens=0

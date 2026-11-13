@@ -1,6 +1,8 @@
 
 import logging
-from typing import Any, TypeVar
+import re
+import time
+from typing import Any, Callable, TypeVar
 
 import groq
 from langchain_core.language_models import BaseChatModel
@@ -35,6 +37,10 @@ class LLMInvocationError(LLMError):
 
 class LLMRateLimitError(LLMInvocationError):
     """The provider rate limit was exceeded after client-side retries."""
+
+
+class LLMRequestTooLargeError(LLMInvocationError):
+    """The prompt exceeds the model context or the per-request token limit."""
 
 
 class LLMResponseError(LLMError):
@@ -95,6 +101,63 @@ def _is_invalid_generation(error: groq.BadRequestError) -> bool:
             "failed to generate",
         )
     )
+
+
+TOO_LARGE_MARKERS = (
+    "request too large",
+    "context_length_exceeded",
+    "maximum context length",
+    "reduce the length",
+    "too many tokens",
+)
+
+
+# e.g. "tokens per minute (TPM): Limit 8000, Used 3200, Requested 11000"
+LIMIT_REQUESTED = re.compile(r"Limit\s+(\d+),.*?Requested\s+(\d+)", re.IGNORECASE | re.DOTALL)
+
+
+def _is_request_too_large(error: groq.APIStatusError) -> bool:
+    """
+    413s, context-length errors and rate limits where the request alone
+    exceeds the limit: waiting and retrying the same prompt cannot work.
+    """
+
+    message = str(error)
+
+    if error.status_code == 413 or any(
+        marker in message.lower() for marker in TOO_LARGE_MARKERS
+    ):
+        return True
+
+    match = LIMIT_REQUESTED.search(message)
+
+    return bool(match) and int(match.group(2)) > int(match.group(1))
+
+
+MAX_RATE_LIMIT_WAIT_SECONDS = 65.0
+DEFAULT_RATE_LIMIT_WAIT_SECONDS = 20.0
+TRY_AGAIN = re.compile(r"try again in (?:(\d+)m)?([\d.]+)s", re.IGNORECASE)
+
+
+def _rate_limit_wait(error: groq.APIStatusError) -> float:
+    """Seconds to wait, from retry-after headers or the error message."""
+
+    headers = getattr(error.response, "headers", {}) or {}
+
+    for name, scale in (("retry-after-ms", 0.001), ("retry-after", 1.0)):
+        try:
+            if headers.get(name):
+                return min(float(headers[name]) * scale, MAX_RATE_LIMIT_WAIT_SECONDS)
+        except ValueError:
+            pass
+
+    match = TRY_AGAIN.search(str(error))
+
+    if match:
+        seconds = int(match.group(1) or 0) * 60 + float(match.group(2))
+        return min(seconds + 0.5, MAX_RATE_LIMIT_WAIT_SECONDS)
+
+    return DEFAULT_RATE_LIMIT_WAIT_SECONDS
 
 
 def _coerce_result(result: Any, schema: type[SchemaT]) -> SchemaT:
@@ -162,20 +225,24 @@ def invoke_structured_output(
     messages: list[BaseMessage],
     max_attempts: int = 2,
     method: str = "function_calling",
+    rate_limit_retries: int = 0,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> tuple[SchemaT, int]:
     """
     Invoke an LLM and validate its response against a Pydantic schema.
 
     Invalid responses are retried with the validation error fed back
-    to the model, up to max_attempts in total. Transport errors and
-    rate limits are retried inside the provider client and are not
-    retried again here.
+    to the model, up to max_attempts in total. Transport errors are
+    retried inside the provider client. Rate limits are additionally
+    waited out (following retry-after) up to rate_limit_retries times;
+    these waits do not count as attempts.
 
     Returns:
         The validated schema instance and the number of attempts used.
 
     Raises:
-        LLMRateLimitError, LLMInvocationError, LLMResponseError
+        LLMRequestTooLargeError, LLMRateLimitError, LLMInvocationError,
+        LLMResponseError
     """
 
     if max_attempts < 1:
@@ -189,8 +256,12 @@ def invoke_structured_output(
 
     attempt_messages = list(messages)
     last_error = "Unknown error"
+    rate_limit_waits = 0
+    attempt = 0
 
-    for attempt in range(1, max_attempts + 1):
+    while attempt < max_attempts:
+
+        attempt += 1
 
         try:
             result = structured_llm.invoke(attempt_messages)
@@ -199,24 +270,41 @@ def invoke_structured_output(
         except LLMResponseError as error:
             last_error = str(error)
 
-        except groq.RateLimitError as error:
-            raise LLMRateLimitError(
-                "LLM provider rate limit exceeded"
-            ) from error
+        except groq.APIStatusError as error:
 
-        except groq.BadRequestError as error:
+            if _is_request_too_large(error):
+                raise LLMRequestTooLargeError(
+                    "LLM request exceeds the provider token limit"
+                ) from error
 
-            if not _is_invalid_generation(error):
+            if isinstance(error, groq.RateLimitError):
+
+                if rate_limit_waits < rate_limit_retries:
+                    rate_limit_waits += 1
+                    wait = _rate_limit_wait(error)
+                    logger.warning(
+                        "LLM rate limit hit; waiting %.1fs (%d/%d)",
+                        wait, rate_limit_waits, rate_limit_retries,
+                    )
+                    sleep(wait)
+                    attempt -= 1
+                    continue
+
+                raise LLMRateLimitError(
+                    "LLM provider rate limit exceeded"
+                ) from error
+
+            if isinstance(error, (groq.AuthenticationError, groq.PermissionDeniedError)):
+                raise LLMConfigurationError(
+                    "LLM provider rejected the configured credentials"
+                ) from error
+
+            if not (isinstance(error, groq.BadRequestError) and _is_invalid_generation(error)):
                 raise LLMInvocationError(
-                    f"LLM request rejected: {error}"
+                    f"LLM provider error ({error.status_code}): {type(error).__name__}"
                 ) from error
 
             last_error = str(error)
-
-        except (groq.AuthenticationError, groq.PermissionDeniedError) as error:
-            raise LLMConfigurationError(
-                "LLM provider rejected the configured credentials"
-            ) from error
 
         except groq.APIError as error:
             raise LLMInvocationError(

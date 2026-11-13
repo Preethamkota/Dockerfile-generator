@@ -25,6 +25,10 @@ FASTAPI_APP = re.compile(
     r"^(\w+)\s*(?::\s*[\w.]+\s*)?=\s*(?:fastapi\.)?FastAPI\(", re.M
 )
 FLASK_APP = re.compile(r"^(\w+)\s*=\s*(?:flask\.)?Flask\(", re.M)
+FASTAPI_ANYWHERE = re.compile(r"\bFastAPI\(")
+# Module-level `app = create_app()` calling a function defined in the file
+MODULE_CALL = re.compile(r"^(\w+)\s*(?::\s*[\w.]+\s*)?=\s*([A-Za-z_]\w*)\(\s*\)", re.M)
+FACTORY_DEF = re.compile(r"^def\s+(create_app|get_application|get_app|make_app|build_app|create_application)\s*\(", re.M)
 FLASK_FACTORY = re.compile(r"^def\s+(create_app)\s*\(", re.M)
 MAIN_BLOCK = re.compile(r"""^if\s+__name__\s*==\s*["']__main__["']\s*:""", re.M)
 STREAMLIT_IMPORT = re.compile(r"^\s*import\s+streamlit\b", re.M)
@@ -70,6 +74,43 @@ def _dependency_names(data: ResolverInput) -> set[str]:
     )
 
 
+def _fastapi_factory_app(files: dict, paths: list[str]):
+    """
+    Module-level `app = create_app()` where create_app builds a FastAPI
+    instance in the same file.
+    """
+
+    for path in paths:
+        content = files[path]
+
+        if not FASTAPI_ANYWHERE.search(content):
+            continue
+
+        for match in MODULE_CALL.finditer(content):
+            if re.search(rf"^def\s+{re.escape(match.group(2))}\s*\(", content, re.M):
+                return path, match
+
+    return None
+
+
+INCLUDE_LINE = re.compile(r"^\s*(?:-r|-c|--requirement|--constraint)[\s=]+(\S+)", re.M)
+
+
+def _requirement_files(files: dict, start: str) -> list[str]:
+    """requirements.txt plus files it includes with -r / -c, recursively."""
+
+    found = [start]
+
+    for path in found:
+        for match in INCLUDE_LINE.finditer(files.get(path, "")):
+            # PurePosixPath drops "." segments: "." / "requirements/a.txt"
+            included = str(PurePosixPath(path).parent / match.group(1))
+            if included in files and included not in found:
+                found.append(included)
+
+    return found
+
+
 def _resolve_package_manager(data: ResolverInput):
     """Return (package manager, dependency files, install, requires source)."""
 
@@ -84,7 +125,7 @@ def _resolve_package_manager(data: ResolverInput):
         )
         return (
             resolved("pip", "configuration", requirements),
-            [requirements],
+            _requirement_files(files, requirements),
             resolved(
                 f"pip install --no-cache-dir -r {requirements}",
                 "configuration",
@@ -124,8 +165,10 @@ def _resolve_package_manager(data: ResolverInput):
                 resolved("poetry", "configuration", pyproject),
                 [pyproject] + ([lock] if lock else []),
                 resolved(
+                    # Regenerate the lock only when it is missing or stale.
                     "pip install --no-cache-dir poetry && "
                     "poetry config virtualenvs.create false && "
+                    "(poetry check --lock || poetry lock) && "
                     "poetry install --only main --no-interaction "
                     "--no-ansi --no-root",
                     "configuration",
@@ -226,7 +269,7 @@ def _resolve_start(
             )
 
     if framework == "FastAPI":
-        found = first_match(files, paths, FASTAPI_APP)
+        found = first_match(files, paths, FASTAPI_APP) or _fastapi_factory_app(files, paths)
         if found:
             path, match = found
             module = _python_module_from_path(path)
@@ -238,6 +281,25 @@ def _resolve_start(
                     f"{path}: {match.group(0).strip()}",
                 ),
                 resolved(path, "source_code", match.group(0).strip()),
+                notes,
+            )
+
+        factory = first_match(
+            files,
+            [path for path in paths if FASTAPI_ANYWHERE.search(files[path])],
+            FACTORY_DEF,
+        )
+        if factory:
+            path, match = factory
+            module = _python_module_from_path(path)
+            return (
+                resolved(
+                    f"uvicorn {module}:{match.group(1)} --factory "
+                    f"--host 0.0.0.0 --port {port}",
+                    "source_code",
+                    f"{path}: def {match.group(1)}()",
+                ),
+                resolved(path, "source_code"),
                 notes,
             )
 
