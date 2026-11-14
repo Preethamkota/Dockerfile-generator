@@ -8,6 +8,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from app.core.config import Settings, get_settings
 from app.infrastructure.llm import (
     LLMError,
+    LLMRequestTooLargeError,
     create_chat_model,
     invoke_structured_output,
 )
@@ -37,6 +38,12 @@ FRAMEWORK_METADATA_KEYS = (
     "testing_tools",
     "dependencies",
 )
+
+
+# Fractions of the configured context budget tried in order when the
+# provider rejects a request as too large (e.g. small per-minute limits).
+CONTEXT_BUDGET_STEPS = (1.0, 0.5, 0.25, 0.125)
+MIN_CONTEXT_CHARS = 4000
 
 
 class InvalidAnalyzerInputError(LLMError):
@@ -96,30 +103,51 @@ def analyze_project(
 
     settings = settings or get_settings()
 
-    context = build_llm_context(
-        static_analysis=static_analysis,
-        file_contents=file_contents,
-        project_metadata=project_metadata,
-        max_file_chars=settings.LLM_CONTEXT_MAX_FILE_CHARS,
-        max_total_chars=settings.LLM_CONTEXT_MAX_TOTAL_CHARS,
-    )
+    budgets = []
+    for fraction in CONTEXT_BUDGET_STEPS:
+        budget = max(MIN_CONTEXT_CHARS, int(settings.LLM_CONTEXT_MAX_TOTAL_CHARS * fraction))
+        if budget not in budgets:
+            budgets.append(budget)
 
-    messages = [
-        SystemMessage(content=SYSTEM_PROMPT),
-        HumanMessage(content=build_user_prompt(context)),
-    ]
+    for index, budget in enumerate(budgets):
 
-    analysis, attempts = invoke_structured_output(
-        llm,
-        ProjectAnalysis,
-        messages,
-        max_attempts=settings.LLM_MAX_OUTPUT_ATTEMPTS,
-        method=settings.LLM_STRUCTURED_OUTPUT_METHOD,
-    )
+        context = build_llm_context(
+            static_analysis=static_analysis,
+            file_contents=file_contents,
+            project_metadata=project_metadata,
+            max_file_chars=min(settings.LLM_CONTEXT_MAX_FILE_CHARS, budget),
+            max_total_chars=budget,
+        )
+
+        messages = [
+            SystemMessage(content=SYSTEM_PROMPT),
+            HumanMessage(content=build_user_prompt(context)),
+        ]
+
+        try:
+            analysis, attempts = invoke_structured_output(
+                llm,
+                ProjectAnalysis,
+                messages,
+                max_attempts=settings.LLM_MAX_OUTPUT_ATTEMPTS,
+                method=settings.LLM_STRUCTURED_OUTPUT_METHOD,
+                rate_limit_retries=settings.LLM_RATE_LIMIT_RETRIES,
+            )
+            break
+
+        except LLMRequestTooLargeError:
+            if index == len(budgets) - 1:
+                raise
+            logger.warning(
+                "LLM request too large with %d context chars; retrying with %d",
+                budget,
+                budgets[index + 1],
+            )
 
     metadata = {
         "model": settings.GROQ_MODEL,
         "attempts": attempts,
+        "context_budget_chars": budget,
         "context_summary": context["context_summary"],
     }
 

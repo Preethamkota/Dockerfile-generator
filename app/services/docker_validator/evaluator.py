@@ -1,6 +1,6 @@
 
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 from app.utils.redaction import redact_secrets
 
@@ -19,6 +19,8 @@ class ErrorAnalysis:
     excerpt: str
     # Whether regenerating the Dockerfile could plausibly help.
     retryable: bool
+    # Known fixes for recognised failures, given to the repair LLM.
+    hints: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -44,6 +46,7 @@ CATEGORIES = [
         r"manifest for .* not found",
     ]),
     ("missing_file", True, [
+        r"Could not open requirements file",
         r"failed to compute cache key", r"failed to calculate checksum",
         r"\"/[^\"]+\": not found", r"COPY failed",
     ]),
@@ -52,7 +55,15 @@ CATEGORIES = [
         r"getaddrinfo (?:ENOTFOUND|EAI_AGAIN)", r"TLS handshake timeout",
         r"i/o timeout", r"Connection timed out", r"Network is unreachable",
     ]),
+    ("toolchain_mismatch", True, [
+        r"Unsupported class file major version",
+        r"AsmReferenceResolver",
+        r"has been compiled by a more recent version of the Java Runtime",
+        r"invalid target release",
+    ]),
     ("dependency_install", True, [
+        r"poetry\.lock was last generated", r"Run `poetry lock`",
+        r"gyp ERR!",
         r"No matching distribution found", r"Could not find a version",
         r"ResolutionImpossible", r"subprocess-exited-with-error",
         r"pg_config executable not found", r"npm ERR!", r"npm error",
@@ -72,6 +83,51 @@ CATEGORIES = [
     ]),
     ("permission", True, [r"Permission denied", r"EACCES"]),
 ]
+
+# Well-known failures and their usual fix, added to the repair prompt.
+KNOWN_FIXES = [
+    (r"poetry\.lock was last generated|Run `poetry lock`",
+     "poetry.lock is out of date with pyproject.toml: regenerate it in the build "
+     "(poetry lock) before poetry install."),
+    (r"Could not open requirements file",
+     "A requirements file includes another file (-r) that was not copied yet: "
+     "copy the referenced requirements files (or the project) before pip install."),
+    (r"pg_config executable not found|libpq-fe\.h",
+     "psycopg2 needs libpq-dev and gcc installed before pip install, "
+     "or use psycopg2-binary."),
+    (r"Failed to build .*psycopg2|psycopg2.*failed-wheel",
+     "psycopg2 failed to compile: this psycopg2 version may not support the Python "
+     "version; use a Python version it supports or a newer psycopg2/psycopg2-binary."),
+    (r"gyp ERR!|node-gyp",
+     "A native npm module is compiled with node-gyp: install python3, make and g++ "
+     "in the build stage before installing dependencies."),
+    (r"Unsupported class file major version|AsmReferenceResolver",
+     "The JDK is newer than the Gradle wrapper version supports: use a JDK image the "
+     "wrapper's Gradle version supports, or build with a newer Gradle."),
+    (r"frozen-lockfile|lockfile needs to be updated|npm ci` can only install|npm ci can only install",
+     "The lock file is out of sync with package.json: install without the frozen "
+     "lockfile / ci mode (npm install, yarn install)."),
+    (r"No matching distribution found|Could not find a version that satisfies",
+     "A pinned package version is not available for this Python version: check the "
+     "base image Python version against the project's requirements."),
+    (r"no main manifest attribute|Unable to access jarfile",
+     "The copied JAR is not executable: copy the Spring Boot repackaged JAR "
+     "(the one containing BOOT-INF/)."),
+    (r"Testcontainers|Could not find a valid Docker environment",
+     "The build needs a Docker daemon (Testcontainers), which the build sandbox does "
+     "not provide: skip the step or profile that needs it if the project allows."),
+    (r"ModuleNotFoundError|No module named",
+     "A Python module is missing at runtime: check that dependencies are installed "
+     "and that the start command runs from the directory containing the package."),
+]
+
+
+def known_fixes(output: str) -> list[str]:
+    return [
+        hint for pattern, hint in KNOWN_FIXES
+        if re.search(pattern, output, re.IGNORECASE)
+    ]
+
 
 ERROR_LINE = re.compile(
     r"error|failed|not found|denied|cannot|could not|exception|fatal",
@@ -154,6 +210,7 @@ def analyze_build_failure(output: str) -> ErrorAnalysis:
                     summary=_summary(output, pattern),
                     excerpt=extract_excerpt(output),
                     retryable=retryable,
+                    hints=known_fixes(output),
                 )
 
     return ErrorAnalysis(
@@ -161,6 +218,7 @@ def analyze_build_failure(output: str) -> ErrorAnalysis:
         summary=_summary(output, None),
         excerpt=extract_excerpt(output),
         retryable=True,
+        hints=known_fixes(output),
     )
 
 

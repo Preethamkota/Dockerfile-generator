@@ -282,9 +282,9 @@ def test_node_reports_rate_limit():
         )
     )
 
-    result = make_llm_analyzer_node(llm=llm, settings=make_settings())(
-        FASTAPI_STATE
-    )
+    result = make_llm_analyzer_node(
+        llm=llm, settings=make_settings(LLM_RATE_LIMIT_RETRIES=0)
+    )(FASTAPI_STATE)
 
     assert result["project_understanding"] is None
     assert result["errors"][0]["error_type"] == "LLMRateLimitError"
@@ -344,3 +344,45 @@ def test_unexpected_exceptions_are_not_swallowed():
 
     with pytest.raises(RuntimeError):
         node(FASTAPI_STATE)
+
+
+def test_analyzer_shrinks_context_when_request_too_large():
+
+    request = httpx.Request("POST", "https://api.groq.com")
+    too_large = groq.APIStatusError(
+        "Request too large", response=httpx.Response(413, request=request), body=None
+    )
+
+    llm, structured = fake_llm(too_large, too_large, VALID_ANALYSIS)
+
+    state = dict(FASTAPI_STATE)
+    state["file_contents"] = {
+        **FASTAPI_STATE["file_contents"],
+        **{f"pkg/module_{i}.py": "x = 1\n" * 2000 for i in range(10)},
+    }
+
+    result = make_llm_analyzer_node(llm=llm, settings=make_settings())(state)
+
+    assert result["project_understanding"] is not None
+    assert structured.invoke.call_count == 3
+    assert result["llm_analysis_metadata"]["context_budget_chars"] == 12000  # third step
+
+    sizes = [len(call.args[0][1].content) for call in structured.invoke.call_args_list]
+    assert sizes[0] > sizes[1] > sizes[2]
+
+
+def test_analyzer_gives_up_when_smallest_context_too_large():
+
+    request = httpx.Request("POST", "https://api.groq.com")
+    too_large = groq.APIStatusError(
+        "Request too large", response=httpx.Response(413, request=request), body=None
+    )
+
+    llm, structured = fake_llm(too_large, too_large, too_large, too_large)
+
+    result = make_llm_analyzer_node(llm=llm, settings=make_settings())(FASTAPI_STATE)
+
+    assert structured.invoke.call_count == 4
+
+    assert result["project_understanding"] is None
+    assert result["errors"][0]["error_type"] == "LLMRequestTooLargeError"

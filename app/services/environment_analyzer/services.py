@@ -59,6 +59,14 @@ SYSTEM_PACKAGES = {
     "python-ldap": ["libldap2-dev", "libsasl2-dev", "gcc"],
 }
 
+# npm packages compiled with node-gyp when no prebuilt binary matches.
+NODE_NATIVE_MODULES = {
+    "bcrypt", "sqlite3", "better-sqlite3", "argon2", "node-sass",
+    "canvas", "bufferutil", "utf-8-validate", "libxmljs", "node-gyp",
+    "sodium-native", "leveldown", "re2",
+}
+NODE_BUILD_TOOLS = ["python3", "make", "g++"]
+
 APT_PACKAGE = re.compile(r"^[a-z0-9][a-z0-9+.\-]{1,62}$")
 MAX_LLM_SYSTEM_PACKAGES = 10
 
@@ -123,6 +131,7 @@ def detect_external_services(
 def detect_system_packages(
     dependencies: list[str],
     llm_packages: list[str],
+    runtime: str = "python",
 ) -> list[str]:
     """
     OS packages required by dependencies. LLM suggestions are accepted
@@ -131,10 +140,14 @@ def detect_system_packages(
 
     packages: list[str] = []
 
-    for dependency in dependencies:
-        for package in SYSTEM_PACKAGES.get(dependency.lower(), []):
-            if package not in packages:
-                packages.append(package)
+    if runtime == "node":
+        if NODE_NATIVE_MODULES.intersection(dep.lower() for dep in dependencies):
+            packages.extend(NODE_BUILD_TOOLS)
+    else:
+        for dependency in dependencies:
+            for package in SYSTEM_PACKAGES.get(dependency.lower(), []):
+                if package not in packages:
+                    packages.append(package)
 
     for package in (llm_packages or [])[:MAX_LLM_SYSTEM_PACKAGES]:
         if isinstance(package, str) and APT_PACKAGE.match(package):

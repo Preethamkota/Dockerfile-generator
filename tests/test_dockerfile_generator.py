@@ -440,3 +440,28 @@ def test_build_stage_reference_and_arg_image():
     via_arg = "ARG BASE=evil/image\nFROM ${BASE}\nUSER app\nCMD [\"x\"]\n"
 
     assert any("build argument" in error for error in lint_errors(via_arg))
+
+
+def test_java_template_prefers_spring_boot_fat_jar():
+
+    dockerfile = render_dockerfile(strategy_for("java_gradle"))
+
+    assert "grep -q '^BOOT-INF/'" in dockerfile
+    assert 'if [ -z "$JAR" ]; then' in dockerfile
+    assert lint_errors(dockerfile) == []
+
+
+def test_node_template_installs_build_tools_for_native_modules():
+
+    strategy = plan_strategy(analyze_runtime({
+        "package.json": (
+            '{"scripts": {"build": "tsc", "start": "node dist/a.js"},'
+            ' "dependencies": {"express": "4", "sqlite3": "5"}}'
+        ),
+    }))
+
+    dockerfile = render_dockerfile(strategy)
+    builder = dockerfile.split("FROM ")[1]
+
+    assert "apt-get install -y --no-install-recommends g++ make python3" in builder
+    assert lint_errors(dockerfile) == []

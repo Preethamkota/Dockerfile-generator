@@ -161,7 +161,8 @@ def render_python(strategy: BuildStrategy) -> str:
 
 def _node_install_steps(strategy: BuildStrategy) -> list[str]:
 
-    lines = []
+    # Build tools for native modules (node-gyp) when required.
+    lines = list(_apt_install(strategy.system_packages))
 
     if strategy.prepare_command:
         lines += _run(strategy.prepare_command)
@@ -247,9 +248,17 @@ def render_node_static(strategy: BuildStrategy) -> str:
 def render_java(strategy: BuildStrategy) -> str:
 
     output = strategy.build_output or "target"
+    candidates = f"find . -path '*/{output}/*.jar' {JAR_EXCLUDES}"
+    # Prefer an executable Spring Boot JAR (contains BOOT-INF/); in
+    # multi-module builds library JARs sit next to it. Otherwise take
+    # the JAR with the shortest path.
     select_jar = (
-        f"JAR=$(find . -path '*/{output}/*.jar' {JAR_EXCLUDES} "
-        "| awk '{ print length, $0 }' | sort -n | head -n 1 | cut -d' ' -f2-)"
+        f"JAR=$(for f in $({candidates}); do "
+        "if jar tf \"$f\" | grep -q '^BOOT-INF/'; then echo \"$f\"; break; fi; done)"
+    )
+    fallback_jar = (
+        f'if [ -z "$JAR" ]; then JAR=$({candidates} '
+        "| awk '{ print length, $0 }' | sort -n | head -n 1 | cut -d' ' -f2-); fi"
     )
 
     build = strategy.build_command
@@ -271,6 +280,7 @@ def render_java(strategy: BuildStrategy) -> str:
     out.block(*_run(
         build,
         select_jar,
+        fallback_jar,
         'test -n "$JAR"',
         f'cp "$JAR" {strategy.working_dir}/app.jar',
     ))

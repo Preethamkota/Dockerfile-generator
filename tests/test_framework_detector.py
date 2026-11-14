@@ -406,3 +406,44 @@ def test_pipfile_framework_is_classified():
     })
 
     assert "Flask" in result["frameworks"]
+
+
+def test_spring_boot_detected_from_gradle_plugin_and_catalog():
+
+    from app.services.framework_detector import analyze_dependencies
+    from app.services.framework_detector.detector import parse_gradle, parse_version_catalog
+
+    assert "org.springframework.boot:spring-boot-starter" in parse_gradle(
+        'plugins {\n  id("org.springframework.boot") version "3.4.1"\n}'
+    )
+    assert "org.springframework.boot:spring-boot-starter" in parse_gradle(
+        "apply plugin: 'org.springframework.boot'"
+    )
+
+    catalog = (
+        '[plugins]\nspring-boot = { id = "org.springframework.boot", version = "3.4.1" }\n'
+        '[libraries]\n'
+        'starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }\n'
+        'pg = { group = "org.postgresql", name = "postgresql" }\n'
+        'lombok = "org.projectlombok:lombok:1.18.30"\n'
+    )
+    parsed = parse_version_catalog(catalog)
+    assert "org.springframework.boot:spring-boot-starter-web" in parsed
+    assert "org.postgresql:postgresql" in parsed
+    assert "org.projectlombok:lombok" in parsed
+    assert parse_version_catalog("not [toml") == []
+
+    result = analyze_dependencies({"contents": {"gradle/libs.versions.toml": catalog}})
+    assert "Spring Boot" in result["frameworks"]
+
+
+def test_spring_boot_detected_from_maven_parent():
+
+    from app.services.framework_detector import analyze_dependencies
+
+    pom = (
+        "<project><parent><groupId>org.springframework.boot</groupId>"
+        "<artifactId>spring-boot-starter-parent</artifactId></parent></project>"
+    )
+
+    assert "Spring Boot" in analyze_dependencies({"contents": {"pom.xml": pom}})["frameworks"]

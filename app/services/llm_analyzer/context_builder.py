@@ -1,4 +1,5 @@
 
+import json
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -16,7 +17,15 @@ TRUNCATION_MARKER = "\n\n[FILE TRUNCATED]"
 MIN_PARTIAL_FILE_CHARS = 1000
 
 # Listing every omitted file could itself exceed the budget.
-MAX_OMITTED_FILES_LISTED = 100
+MAX_OMITTED_FILES_LISTED = 25
+
+# Room kept for context_summary when sizing the file budget.
+SUMMARY_RESERVE_CHARS = 2000
+
+# Files always get at least this much, even with large metadata.
+MIN_FILE_BUDGET_CHARS = 1500
+
+COMPACT_JSON = {"separators": (",", ":"), "ensure_ascii": False, "default": str}
 
 # Lock files are large and add nothing beyond their existence,
 # which the static analysis already reports.
@@ -43,10 +52,19 @@ def build_llm_context(
     Build the structured context sent to the LLM analyzer.
 
     Files are added in scanner priority order (manifests, entry
-    points, other sources, then tests/docs) until the total character
-    budget is reached. Sensitive files are withheld, lock files are
-    skipped, secrets are redacted and large files are truncated.
+    points, other sources, then tests/docs). max_total_chars bounds the
+    whole serialized context: metadata, static analysis and the summary
+    are counted first, and files fill the remaining budget. Sensitive
+    files are withheld, lock files are skipped, secrets are redacted and
+    large files are truncated.
     """
+
+    overhead = len(json.dumps(
+        {"project_metadata": project_metadata or {}, "static_analysis": static_analysis},
+        **COMPACT_JSON,
+    )) + SUMMARY_RESERVE_CHARS
+
+    file_budget = max(MIN_FILE_BUDGET_CHARS, max_total_chars - overhead)
 
     source_files = {}
     truncated_files = []
@@ -82,7 +100,7 @@ def build_llm_context(
             content = _truncate(content, max_file_chars)
             truncated_files.append(file_path)
 
-        remaining = max_total_chars - total_chars
+        remaining = file_budget - total_chars
 
         if len(content) > remaining:
 
@@ -112,8 +130,8 @@ def build_llm_context(
         "context_summary": {
             "included_files": len(source_files),
             "total_chars": total_chars,
-            "truncated_files": truncated_files,
-            "redacted_files": redacted_files,
+            "truncated_files": truncated_files[:MAX_OMITTED_FILES_LISTED],
+            "redacted_files": redacted_files[:MAX_OMITTED_FILES_LISTED],
             "omitted_files": listed_omissions,
             "omitted_file_count": len(omitted_files),
         },

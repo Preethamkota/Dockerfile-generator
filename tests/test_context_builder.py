@@ -209,3 +209,35 @@ def test_secret_values_are_redacted_in_source_files():
     assert "django-insecure-abc123xyz" not in content
     assert "SECRET_KEY" in content
     assert "config.py" in result["context_summary"]["redacted_files"]
+
+
+def test_budget_covers_metadata_and_summary():
+
+    import json
+
+    from app.services.llm_analyzer.prompt import build_user_prompt
+
+    static = {"startup_commands": [{"command": "x" * 50, "reason": "y" * 50}] * 20}
+    metadata = {"dependencies": [f"package-{index}" for index in range(200)]}
+    files = {f"src/module_{index}.py": "value = 1\n" * 400 for index in range(120)}
+
+    result = build_llm_context(static, files, metadata, max_total_chars=12000)
+
+    serialized = json.dumps(result, separators=(",", ":"), ensure_ascii=False)
+
+    # Whole context stays close to the budget (JSON escaping aside)
+    assert len(serialized) < 12000 * 1.15
+    assert len(result["context_summary"]["omitted_files"]) <= 25
+    assert result["context_summary"]["omitted_file_count"] > 25
+
+    # Prompt JSON is compact
+    assert '": ' not in build_user_prompt({"a": 1, "b": [1, 2]})
+
+
+def test_files_keep_minimum_budget_with_huge_metadata():
+
+    metadata = {"dependencies": [f"package-{index}" for index in range(5000)]}
+
+    result = build_llm_context({}, {"main.py": "print(1)\n" * 100}, metadata, max_total_chars=8000)
+
+    assert "main.py" in result["source_files"]

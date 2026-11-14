@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     # Transport-level retries (rate limits, connection errors),
     # handled by the Groq client with exponential backoff.
     LLM_MAX_RETRIES: int = 2
+    # Waits (following the provider's retry-after) when a per-minute
+    # token or request limit is hit, on top of client retries.
+    LLM_RATE_LIMIT_RETRIES: int = 3
     # Attempts to obtain a schema-valid response from the model.
     LLM_MAX_OUTPUT_ATTEMPTS: int = 2
     LLM_STRUCTURED_OUTPUT_METHOD: Literal[

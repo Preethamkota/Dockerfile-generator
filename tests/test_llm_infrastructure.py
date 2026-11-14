@@ -273,3 +273,119 @@ def test_max_attempts_must_be_positive():
         invoke_structured_output(
             llm, ProjectAnalysis, MESSAGES, max_attempts=0
         )
+
+
+def test_request_too_large_is_classified():
+
+    from app.infrastructure.llm import LLMRequestTooLargeError
+
+    llm, structured = mock_llm(
+        status_error(groq.APIStatusError, 413, "Request too large for model")
+    )
+
+    with pytest.raises(LLMRequestTooLargeError):
+        invoke_structured_output(llm, ProjectAnalysis, MESSAGES, max_attempts=3)
+
+    assert structured.invoke.call_count == 1
+
+
+def test_context_length_bad_request_is_too_large():
+
+    from app.infrastructure.llm import LLMRequestTooLargeError
+
+    llm, _ = mock_llm(
+        status_error(groq.BadRequestError, 400, "context_length_exceeded: reduce the length")
+    )
+
+    with pytest.raises(LLMRequestTooLargeError):
+        invoke_structured_output(llm, ProjectAnalysis, MESSAGES)
+
+
+def test_tpm_rate_limit_with_too_large_message():
+
+    from app.infrastructure.llm import LLMRequestTooLargeError
+
+    llm, _ = mock_llm(
+        status_error(groq.RateLimitError, 429, "Request too large on tokens per minute (TPM)")
+    )
+
+    with pytest.raises(LLMRequestTooLargeError):
+        invoke_structured_output(llm, ProjectAnalysis, MESSAGES)
+
+
+def rate_limited(message="Rate limit reached. Please try again in 7.5s.", headers=None):
+    return groq.RateLimitError(
+        message,
+        response=httpx.Response(429, request=REQUEST, headers=headers or {}),
+        body=None,
+    )
+
+
+def test_rate_limit_waits_follow_retry_after_then_succeed():
+
+    waits = []
+    llm, structured = mock_llm(
+        rate_limited(headers={"retry-after": "12"}),
+        rate_limited(),
+        raw_result(parsed=ProjectAnalysis.model_validate(VALID_ANALYSIS)),
+    )
+
+    result, attempts = invoke_structured_output(
+        llm, ProjectAnalysis, MESSAGES,
+        max_attempts=1, rate_limit_retries=3, sleep=waits.append,
+    )
+
+    assert result.project_type == "api"
+    assert attempts == 1          # waits are not output attempts
+    assert waits == [12.0, 8.0]   # header, then "try again in 7.5s" + 0.5
+    assert structured.invoke.call_count == 3
+
+
+def test_rate_limit_wait_is_capped_and_bounded():
+
+    from app.infrastructure.llm import MAX_RATE_LIMIT_WAIT_SECONDS
+
+    waits = []
+    llm, structured = mock_llm(*[rate_limited("try again in 5m0s") for _ in range(3)])
+
+    with pytest.raises(LLMRateLimitError):
+        invoke_structured_output(
+            llm, ProjectAnalysis, MESSAGES, rate_limit_retries=2, sleep=waits.append,
+        )
+
+    assert waits == [MAX_RATE_LIMIT_WAIT_SECONDS] * 2
+    assert structured.invoke.call_count == 3
+
+
+def test_rate_limit_for_request_larger_than_limit_is_too_large():
+
+    from app.infrastructure.llm import LLMRequestTooLargeError
+
+    waits = []
+    llm, structured = mock_llm(rate_limited(
+        "Rate limit reached on tokens per minute (TPM): Limit 8000, Used 1200, "
+        "Requested 11000. Please try again in 31s."
+    ))
+
+    with pytest.raises(LLMRequestTooLargeError):
+        invoke_structured_output(
+            llm, ProjectAnalysis, MESSAGES, rate_limit_retries=3, sleep=waits.append,
+        )
+
+    assert waits == []
+    assert structured.invoke.call_count == 1
+
+
+def test_rate_limit_that_fits_still_waits():
+
+    waits = []
+    llm, _ = mock_llm(
+        rate_limited("Limit 8000, Used 6000, Requested 7000. Please try again in 9s."),
+        raw_result(parsed=ProjectAnalysis.model_validate(VALID_ANALYSIS)),
+    )
+
+    invoke_structured_output(
+        llm, ProjectAnalysis, MESSAGES, rate_limit_retries=3, sleep=waits.append,
+    )
+
+    assert waits == [9.5]

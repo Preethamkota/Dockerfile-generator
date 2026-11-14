@@ -175,6 +175,7 @@ def plan_node(config: RuntimeConfig) -> BuildStrategy:
             **base,
             multi_stage=True,
             builder_image=image,
+            system_packages=config.system_packages,
             dependency_files=config.dependency_files,
             prepare_command=prepare,
             install_command=config.install_command.value,
@@ -208,6 +209,7 @@ def plan_node(config: RuntimeConfig) -> BuildStrategy:
             **base,
             multi_stage=True,
             builder_image=image,
+            system_packages=config.system_packages,
             dependency_files=config.dependency_files,
             prepare_command=prepare,
             install_command=config.install_command.value,
@@ -222,6 +224,7 @@ def plan_node(config: RuntimeConfig) -> BuildStrategy:
 
     return BuildStrategy(
         **_base(config, "node", image),
+        system_packages=config.system_packages,
         dependency_files=config.dependency_files,
         prepare_command=prepare,
         install_command=production_install,

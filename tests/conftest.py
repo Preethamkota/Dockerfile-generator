@@ -151,6 +151,7 @@ def test_settings():
         GROQ_API_KEY="gsk_test",
         PERSISTENCE_BACKEND="memory",
         DOCKER_SMOKE_TEST_SECONDS=0,
+        LLM_RATE_LIMIT_RETRIES=0,
     )
 
 

@@ -150,8 +150,13 @@ def extract_python_dependencies(extractor_output: dict) -> dict:
     for file_path, content in contents.items():
 
         filename = file_path.split("/")[-1].lower()
+        parent = file_path.split("/")[-2].lower() if "/" in file_path else ""
 
-        if filename == "requirements.txt":
+        # requirements.txt, requirements-prod.txt, requirements/base.txt
+        if (
+            filename.endswith(".txt")
+            and (filename.startswith("requirements") or parent == "requirements")
+        ):
 
             packages = parse_requirements_txt(content)
 
@@ -261,9 +266,16 @@ def extract_javascript_dependencies(extractor_output: dict) -> dict:
     }
 
 
+# Build plugins that identify a framework even without a starter dependency.
+SPRING_BOOT_MARKER = "org.springframework.boot:spring-boot-starter"
+SPRING_BOOT_PLUGIN = "org.springframework.boot"
+
+
 def parse_pom_xml(content: str) -> list[str]:
     """
     Extract dependencies from Maven pom.xml.
+
+    A spring-boot-starter-parent parent counts as a Spring Boot marker.
     """
 
     try:
@@ -272,6 +284,12 @@ def parse_pom_xml(content: str) -> list[str]:
         return []
 
     dependencies = set()
+
+    parent_group = (root.findtext("{*}parent/{*}groupId") or "").strip()
+    parent_artifact = (root.findtext("{*}parent/{*}artifactId") or "").strip()
+
+    if parent_group == SPRING_BOOT_PLUGIN and parent_artifact == "spring-boot-starter-parent":
+        dependencies.add(SPRING_BOOT_MARKER)
 
     # Handle Maven XML namespaces
     for dependency in root.findall(".//{*}dependency"):
@@ -312,6 +330,13 @@ def parse_gradle(content: str) -> list[str]:
         re.VERBOSE
     )
 
+    # Spring Boot plugin: id("org.springframework.boot") / apply plugin: '...'
+    if re.search(
+        r"""(?:\bid\s*\(?\s*|apply\s+plugin\s*:\s*)['"]org\.springframework\.boot['"]""",
+        content,
+    ):
+        dependencies.add(SPRING_BOOT_MARKER)
+
     for match in pattern.finditer(content):
 
         coordinate = match.group(1).strip()
@@ -325,6 +350,47 @@ def parse_gradle(content: str) -> list[str]:
 
             if group and artifact:
                 dependencies.add(f"{group}:{artifact}")
+
+    return sorted(dependencies)
+
+
+def parse_version_catalog(content: str) -> list[str]:
+    """
+    Extract coordinates from a Gradle version catalog (libs.versions.toml).
+
+    Supports module = "group:artifact", group/name pairs, plain
+    "group:artifact:version" strings and plugin ids.
+    """
+
+    try:
+        data = tomllib.loads(content)
+    except tomllib.TOMLDecodeError:
+        return []
+
+    dependencies = set()
+
+    for entry in (data.get("libraries") or {}).values():
+
+        if isinstance(entry, str):
+            parts = entry.split(":")
+        elif isinstance(entry, dict) and entry.get("module"):
+            parts = str(entry["module"]).split(":")
+        elif isinstance(entry, dict) and entry.get("group") and entry.get("name"):
+            parts = [str(entry["group"]), str(entry["name"])]
+        else:
+            continue
+
+        if len(parts) >= 2 and parts[0] and parts[1]:
+            dependencies.add(f"{parts[0].strip()}:{parts[1].strip()}")
+
+    for entry in (data.get("plugins") or {}).values():
+
+        plugin_id = entry.split(":")[0] if isinstance(entry, str) else (
+            entry.get("id") if isinstance(entry, dict) else None
+        )
+
+        if plugin_id == SPRING_BOOT_PLUGIN:
+            dependencies.add(SPRING_BOOT_MARKER)
 
     return sorted(dependencies)
 
@@ -351,6 +417,9 @@ def extract_java_dependencies(extractor_output: dict) -> dict:
             "build.gradle.kts"
         }:
             packages = parse_gradle(content)
+
+        elif filename == "libs.versions.toml":
+            packages = parse_version_catalog(content)
 
         else:
             continue

@@ -105,9 +105,10 @@ provided ProjectAnalysis Pydantic schema.
 
 def build_user_prompt(context: dict) -> str:
 
+    # Compact JSON: indentation costs tokens without helping the model.
     project_data = json.dumps(
         context,
-        indent=2,
+        separators=(",", ":"),
         ensure_ascii=False,
         default=str,
     )
