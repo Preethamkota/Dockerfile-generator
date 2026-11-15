@@ -74,6 +74,47 @@ def _dependency_names(data: ResolverInput) -> set[str]:
     )
 
 
+IMPORT_NAME = re.compile(r"^\s*(?:from|import)\s+([A-Za-z_]\w*)", re.M)
+
+
+def _import_base(path: str, files: dict) -> str | None:
+    """
+    Directory the app must run from when it imports its sibling modules
+    as top-level modules (e.g. src/api.py doing `from endpoints import x`
+    where src/ is not a package). None when the project root works.
+    """
+
+    directory = str(PurePosixPath(path).parent)
+
+    if directory == ".":
+        return None
+
+    def local(base: str, name: str) -> bool:
+        prefix = "" if base == "." else f"{base}/"
+        return f"{prefix}{name}.py" in files or any(
+            other.startswith(f"{prefix}{name}/") for other in files
+        )
+
+    siblings = {
+        name for name in IMPORT_NAME.findall(files[path])
+        if local(directory, name)
+    }
+
+    if siblings and not any(local(".", name) for name in siblings):
+        return directory
+
+    return None
+
+
+def _module_and_base(path: str, files: dict) -> tuple[str, str | None]:
+    """Import path of the app module and the directory to run it from."""
+
+    base = _import_base(path, files)
+    relative = str(PurePosixPath(path).relative_to(base)) if base else path
+
+    return _python_module_from_path(relative), base
+
+
 def _fastapi_factory_app(files: dict, paths: list[str]):
     """
     Module-level `app = create_app()` where create_app builds a FastAPI
@@ -272,10 +313,11 @@ def _resolve_start(
         found = first_match(files, paths, FASTAPI_APP) or _fastapi_factory_app(files, paths)
         if found:
             path, match = found
-            module = _python_module_from_path(path)
+            module, base = _module_and_base(path, files)
+            app_dir = f"--app-dir {base} " if base else ""
             return (
                 resolved(
-                    f"uvicorn {module}:{match.group(1)} "
+                    f"uvicorn {module}:{match.group(1)} {app_dir}"
                     f"--host 0.0.0.0 --port {port}",
                     "source_code",
                     f"{path}: {match.group(0).strip()}",
@@ -291,10 +333,11 @@ def _resolve_start(
         )
         if factory:
             path, match = factory
-            module = _python_module_from_path(path)
+            module, base = _module_and_base(path, files)
+            app_dir = f"--app-dir {base} " if base else ""
             return (
                 resolved(
-                    f"uvicorn {module}:{match.group(1)} --factory "
+                    f"uvicorn {module}:{match.group(1)} --factory {app_dir}"
                     f"--host 0.0.0.0 --port {port}",
                     "source_code",
                     f"{path}: def {match.group(1)}()",
@@ -307,18 +350,23 @@ def _resolve_start(
         found = first_match(files, paths, FLASK_APP)
         target = None
 
+        base = None
+
         if found:
             path, match = found
-            target = f"{_python_module_from_path(path)}:{match.group(1)}"
+            module, base = _module_and_base(path, files)
+            target = f"{module}:{match.group(1)}"
         else:
             found = first_match(files, paths, FLASK_FACTORY)
             if found:
                 path, match = found
-                target = f"{_python_module_from_path(path)}:create_app()"
+                module, base = _module_and_base(path, files)
+                target = f"{module}:create_app()"
 
         if target:
             if "gunicorn" in dependencies:
-                command = f"gunicorn --bind 0.0.0.0:{port} {target}"
+                chdir = f"--chdir {base} " if base else ""
+                command = f"gunicorn {chdir}--bind 0.0.0.0:{port} {target}"
             else:
                 command = (
                     f"flask --app {target} run --host 0.0.0.0 --port {port}"

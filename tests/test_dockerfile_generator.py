@@ -465,3 +465,32 @@ def test_node_template_installs_build_tools_for_native_modules():
 
     assert "apt-get install -y --no-install-recommends g++ make python3" in builder
     assert lint_errors(dockerfile) == []
+
+
+def test_repair_prompt_shrinks_when_too_large():
+
+    import groq
+    import httpx
+
+    request = httpx.Request("POST", "https://api.groq.com")
+    too_large = groq.APIStatusError(
+        "Request too large", response=httpx.Response(413, request=request), body=None
+    )
+    repaired = {"diagnosis": "d", "changes": ["c"], "dockerfile": VALID}
+
+    llm, structured = fake_llm(too_large, repaired)
+
+    attempt = failed_attempt()
+    attempt["error_analysis"]["excerpt"] = "log line\n" * 2000
+    state = base_state(
+        attempts=[attempt],
+        selected_files=[f"src/module_{index}.py" for index in range(500)],
+    )
+
+    result = make_dockerfile_generator_node(llm=llm, settings=make_settings())(state)
+
+    assert result["current_generation"]["generated_by"] == "llm_repair"
+    first, second = (call.args[0][1].content for call in structured.invoke.call_args_list)
+    assert len(second) < len(first)
+    assert first.count('"src/module_') == 300
+    assert second.count('"src/module_') == 80

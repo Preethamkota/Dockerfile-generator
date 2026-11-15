@@ -13,6 +13,7 @@ benchmark/results.jsonl after every project, so a run can be resumed.
 
 import argparse
 import json
+import os
 import shutil
 import statistics
 import subprocess
@@ -21,7 +22,7 @@ import tempfile
 import time
 import uuid
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -183,6 +184,10 @@ def summarize(values: dict, repo: dict, sha: str, seconds: float, usage: dict) -
             "start_command_source": (runtime.get("start_command") or {}).get("source"),
             "strategy": strategy.get("strategy_name"),
         },
+        "llm_errors": sorted({
+            error.get("error_type") for error in values.get("errors") or []
+            if error.get("error_type", "").startswith("LLM")
+        }),
         "warnings": final.get("warnings", []),
         "seconds": round(seconds, 1),
         "tokens": tokens,
@@ -190,7 +195,54 @@ def summarize(values: dict, repo: dict, sha: str, seconds: float, usage: dict) -
     }
 
 
-def run(limit: int | None, pause: int, only: str | None) -> None:
+class keep_awake:
+    """
+    Block system sleep while projects are being built, so a suspend cannot
+    interrupt a build. Released while waiting for LLM quota.
+    """
+
+    def __enter__(self):
+        self.process = None
+        if shutil.which("systemd-inhibit"):
+            self.process = subprocess.Popen(
+                [
+                    "systemd-inhibit", "--what=sleep:handle-lid-switch",
+                    "--who=dfgen-benchmark", "--mode=block",
+                    # Tied to this process: released even if it is killed.
+                    "--why=Benchmark building a project",
+                    "tail", f"--pid={os.getpid()}", "-f", "/dev/null",
+                ],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+        return self
+
+    def __exit__(self, *exc):
+        if self.process:
+            self.process.terminate()
+            self.process.wait(timeout=10)
+
+
+def run_until_done(limit, pause, only, wait_minutes: int | None) -> None:
+    """Run; when the LLM quota is exhausted, wait and resume until done."""
+
+    while True:
+        with keep_awake():
+            finished = run(limit, pause, only)
+
+        if finished or wait_minutes is None:
+            break
+
+        resume_at = datetime.now() + timedelta(minutes=wait_minutes)
+        print(f"Waiting for LLM quota; retrying at {resume_at:%H:%M}", flush=True)
+        time.sleep(wait_minutes * 60)
+
+    repos = json.loads(REPOS_FILE.read_text())["repos"]
+    if RESULTS_FILE.exists() and len(load(RESULTS_FILE)) >= len(repos):
+        report()
+
+
+def run(limit: int | None, pause: int, only: str | None) -> bool:
+    """Returns False if stopped early because the LLM quota ran out."""
 
     from langchain_core.callbacks import get_usage_metadata_callback
     from langgraph.checkpoint.memory import InMemorySaver
@@ -251,6 +303,17 @@ def run(limit: int | None, pause: int, only: str | None) -> None:
 
                 record = summarize(values, repo, sha, time.monotonic() - started, usage.usage_metadata)
 
+                # Out of LLM quota even after waiting: do not record a
+                # degraded result; stop so the run can be resumed later.
+                if "LLMRateLimitError" in record.get("llm_errors", []):
+                    print(
+                        "LLM quota exhausted - not recorded. Resume later with "
+                        "the same command.",
+                        flush=True,
+                    )
+                    shutil.rmtree(target, ignore_errors=True)
+                    return False
+
             with RESULTS_FILE.open("a") as handle:
                 handle.write(json.dumps(record) + "\n")
 
@@ -267,6 +330,8 @@ def run(limit: int | None, pause: int, only: str | None) -> None:
 
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
+
+    return True
 
 
 # ----------------------------------------------------------------------
@@ -290,6 +355,20 @@ CHANGES_V1_TO_V2 = [
     "pip: follow -r / -c includes (requirements/*.txt)",
     "Node: build tools for native modules (node-gyp)",
     "Evaluator attaches known-fix hints for recognised errors to the repair prompt",
+    "Rate limits waited out using the provider's retry-after; requests larger than "
+    "the token limit shrink the context immediately",
+    "Open version ranges (e.g. python ^3.8, node >=18) use the documented default "
+    "when allowed instead of the newest release",
+    "Apps under src/ with flat imports start from their directory (--app-dir / --chdir)",
+]
+
+# Found while running v2; not part of the v2 numbers.
+CHANGES_AFTER_V2 = [
+    "LLM-suggested OS packages are no longer installed in the first attempt "
+    "(they were often outdated names from old READMEs); they are offered to "
+    "the repair step only",
+    "The repair prompt shrinks (file list, log excerpt) when it exceeds the token "
+    "limit; two large Spring projects in v2 never received a repair because of this",
 ]
 
 
@@ -443,7 +522,11 @@ def report() -> None:
             "",
             "All changes are general (no repository-specific rules). They were found "
             "by reading v1's real build logs; v2 re-ran the same 24 repositories.",
+            "",
+            "Found during v2 and fixed afterwards (not reflected in the v2 numbers):",
+            "",
         ]
+        lines += [f"- {change}" for change in CHANGES_AFTER_V2]
 
     lines += [
         "",
@@ -483,13 +566,17 @@ def main() -> int:
     run_parser.add_argument("--limit", type=int)
     run_parser.add_argument("--only", help="Run repositories whose name contains this text")
     run_parser.add_argument("--pause", type=int, default=20, help="Seconds between projects (token rate limits)")
+    run_parser.add_argument(
+        "--wait-for-quota", type=int, metavar="MINUTES",
+        help="When the LLM quota runs out, wait this long and resume until done, then write the report",
+    )
     sub.add_parser("report")
     args = parser.parse_args()
 
     if args.command == "select":
         select()
     elif args.command == "run":
-        run(args.limit, args.pause, args.only)
+        run_until_done(args.limit, args.pause, args.only, args.wait_for_quota)
     else:
         report()
 

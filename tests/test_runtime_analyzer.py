@@ -595,14 +595,26 @@ def test_external_services_from_dependencies_and_llm():
     assert by_name["Stripe"].sources == ["llm"]
 
 
-def test_system_packages_reject_invalid_llm_names():
+def test_system_packages_come_from_known_dependencies_only():
 
-    packages = detect_system_packages(
-        ["psycopg2"],
-        ["ffmpeg", "curl; rm -rf /", "LibBad", "gcc"],
+    assert detect_system_packages(["psycopg2"]) == ["libpq-dev", "gcc"]
+
+
+def test_llm_system_packages_are_suggestions_only():
+
+    from app.services.environment_analyzer.services import suggested_system_packages
+
+    assert suggested_system_packages(
+        ["ffmpeg", "curl; rm -rf /", "LibBad", "gcc", "ffmpeg"], ["gcc"]
+    ) == ["ffmpeg"]
+
+    config = analyze_runtime(
+        {"requirements.txt": "flask\ngunicorn\n", "app.py": "from flask import Flask\napp = Flask(__name__)\n"},
+        project_understanding={"dependencies": {"system_packages": ["libjpeg8-dev"]}},
     )
 
-    assert packages == ["libpq-dev", "gcc", "ffmpeg"]
+    assert config.system_packages == []
+    assert config.suggested_system_packages == ["libjpeg8-dev"]
 
 
 # ------------------------------------------------------------------
@@ -743,3 +755,72 @@ def test_native_npm_modules_get_build_tools():
 
 
 EXPRESS_PACKAGE = '{"scripts": {"start": "node index.js"}, "dependencies": {"express": "4"}}'
+
+
+@pytest.mark.parametrize(
+    "files, runtime, expected",
+    [
+        # Open ranges prefer the documented default ...
+        ({"pyproject.toml": '[tool.poetry.dependencies]\npython = "^3.8"\n'}, "python", "3.12"),
+        ({"pyproject.toml": '[project]\nrequires-python = ">=3.9"\n'}, "python", "3.12"),
+        ({"package.json": '{"engines": {"node": ">=18"}}'}, "node", "22"),
+        # ... unless the constraint excludes it
+        ({"pyproject.toml": '[project]\nrequires-python = ">=3.13"\n'}, "python", "3.13"),
+        ({"pyproject.toml": '[project]\nrequires-python = ">=3.9,<3.11"\n'}, "python", "3.10"),
+        ({"package.json": '{"engines": {"node": "^20.1.0"}}'}, "node", "20"),
+        # Exact versions are kept
+        ({".python-version": "3.11\n"}, "python", "3.11"),
+    ],
+)
+def test_ranges_prefer_default_version(files, runtime, expected):
+
+    assert detect_runtime_version(runtime, files, ".").value == expected
+
+
+def test_flat_imports_inside_src_run_from_that_directory():
+
+    config = analyze_runtime({
+        "pyproject.toml": "[project]\nname='x'\ndependencies=['fastapi']\n",
+        "src/api.py": (
+            "from fastapi import FastAPI\n"
+            "from endpoints.article import router\n"
+            "app = FastAPI()\n"
+        ),
+        "src/endpoints/__init__.py": "",
+        "src/endpoints/article.py": "router = None\n",
+    })
+
+    assert config.start_command.value == (
+        "uvicorn api:app --app-dir src --host 0.0.0.0 --port 8000"
+    )
+
+
+def test_package_imports_keep_root_module_path():
+
+    config = analyze_runtime({
+        "requirements.txt": "fastapi\n",
+        "app/__init__.py": "",
+        "app/main.py": (
+            "from fastapi import FastAPI\n"
+            "from app.routes import router\n"
+            "app = FastAPI()\n"
+        ),
+        "app/routes.py": "router = None\n",
+    })
+
+    assert config.start_command.value == "uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+
+def test_flask_flat_imports_use_gunicorn_chdir():
+
+    config = analyze_runtime({
+        "requirements.txt": "flask\ngunicorn\n",
+        "web/server.py": (
+            "from flask import Flask\nimport views\napp = Flask(__name__)\n"
+        ),
+        "web/views.py": "",
+    })
+
+    assert config.start_command.value == (
+        "gunicorn --chdir web --bind 0.0.0.0:8000 server:app"
+    )

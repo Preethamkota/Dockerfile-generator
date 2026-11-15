@@ -126,6 +126,10 @@ class RuntimeConfig(BaseModel):
         default_factory=list
     )
     system_packages: list[str] = Field(default_factory=list)
+    suggested_system_packages: list[str] = Field(
+        default_factory=list,
+        description="Unverified LLM suggestions; offered to the repair step only.",
+    )
 
     has_wrapper_script: bool = False
     other_components: list[str] = Field(

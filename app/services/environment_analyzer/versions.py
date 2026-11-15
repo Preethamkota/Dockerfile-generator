@@ -45,13 +45,18 @@ def _files_named(contents: dict, app_root: str, name: str) -> list[str]:
 def _pick_version(
     constraint: str,
     supported: list[str],
+    preferred: str | None = None,
 ) -> str | None:
     """
     Choose a supported version satisfying a simple constraint.
 
     Handles exact versions (3.11, 3.11.4, ==3.11, 20.x), lower bounds
-    (>=3.10, ^20, ~20.1) and upper bounds (<3.13, <=21). Returns None
-    if the constraint cannot be interpreted.
+    (>=3.10, ^20, ~20.1) and upper bounds (<3.13, <=21). For ranges the
+    preferred (default) version is used when it satisfies the
+    constraint, otherwise the newest satisfying version: open ranges
+    such as ^3.8 should not select a release newer than the project's
+    pinned dependencies support. Returns None if the constraint cannot
+    be interpreted.
     """
 
     width = len(supported[0].split("."))
@@ -113,6 +118,9 @@ def _pick_version(
         )
     ]
 
+    if preferred in candidates:
+        return preferred
+
     return max(candidates, key=key) if candidates else None
 
 
@@ -121,14 +129,14 @@ def detect_python_version(contents: dict, app_root: str) -> ResolvedValue:
     for path in _files_named(contents, app_root, ".python-version"):
         line = contents[path].strip().splitlines()[0:1]
         if line:
-            version = _pick_version(line[0], SUPPORTED_PYTHON)
+            version = _pick_version(line[0], SUPPORTED_PYTHON, DEFAULT_VERSIONS["python"])
             if version:
                 return resolved(version, "configuration", f"{path}: {line[0]}")
 
     for path in _files_named(contents, app_root, "runtime.txt"):
         match = re.search(r"python-(\d+\.\d+)", contents[path])
         if match:
-            version = _pick_version(match.group(1), SUPPORTED_PYTHON)
+            version = _pick_version(match.group(1), SUPPORTED_PYTHON, DEFAULT_VERSIONS["python"])
             if version:
                 return resolved(version, "configuration", f"{path}: {match.group(0)}")
 
@@ -145,7 +153,7 @@ def detect_python_version(contents: dict, app_root: str) -> ResolvedValue:
         )
 
         if isinstance(constraint, str):
-            version = _pick_version(constraint, SUPPORTED_PYTHON)
+            version = _pick_version(constraint, SUPPORTED_PYTHON, DEFAULT_VERSIONS["python"])
             if version:
                 return resolved(
                     version, "configuration",
@@ -157,7 +165,7 @@ def detect_python_version(contents: dict, app_root: str) -> ResolvedValue:
             r'python_version\s*=\s*["\'](\d+\.\d+)', contents[path]
         )
         if match:
-            version = _pick_version(match.group(1), SUPPORTED_PYTHON)
+            version = _pick_version(match.group(1), SUPPORTED_PYTHON, DEFAULT_VERSIONS["python"])
             if version:
                 return resolved(version, "configuration", f"{path}: {match.group(0)}")
 
@@ -170,7 +178,7 @@ def detect_node_version(contents: dict, app_root: str) -> ResolvedValue:
         for path in _files_named(contents, app_root, name):
             text = contents[path].strip()
             if text:
-                version = _pick_version(text.splitlines()[0], SUPPORTED_NODE)
+                version = _pick_version(text.splitlines()[0], SUPPORTED_NODE, DEFAULT_VERSIONS["node"])
                 if version:
                     return resolved(version, "configuration", f"{path}: {text}")
 
@@ -184,7 +192,7 @@ def detect_node_version(contents: dict, app_root: str) -> ResolvedValue:
         constraint = engines.get("node") if isinstance(engines, dict) else None
 
         if isinstance(constraint, str):
-            version = _pick_version(constraint, SUPPORTED_NODE)
+            version = _pick_version(constraint, SUPPORTED_NODE, DEFAULT_VERSIONS["node"])
             if version:
                 return resolved(
                     version, "configuration",
@@ -211,7 +219,7 @@ def detect_java_version(contents: dict, app_root: str) -> ResolvedValue:
             value = root.findtext(f".//{{*}}properties/{{*}}{tag}")
             if value and value.strip():
                 raw = value.strip().removeprefix("1.")
-                version = _pick_version(raw, SUPPORTED_JAVA)
+                version = _pick_version(raw, SUPPORTED_JAVA, DEFAULT_VERSIONS["java"])
                 if version:
                     return resolved(version, "configuration", f"{path}: {tag}={value.strip()}")
 
@@ -227,7 +235,7 @@ def detect_java_version(contents: dict, app_root: str) -> ResolvedValue:
             for pattern in patterns:
                 match = re.search(pattern, contents[path])
                 if match:
-                    version = _pick_version(match.group(1), SUPPORTED_JAVA)
+                    version = _pick_version(match.group(1), SUPPORTED_JAVA, DEFAULT_VERSIONS["java"])
                     if version:
                         return resolved(version, "configuration", f"{path}: {match.group(0)}")
 
@@ -276,7 +284,7 @@ def detect_runtime_version(
     }.get(runtime)
 
     if llm_version and supported:
-        version = _pick_version(str(llm_version), supported)
+        version = _pick_version(str(llm_version), supported, DEFAULT_VERSIONS.get(runtime))
         if version:
             return resolved(version, "llm", f"LLM analysis: {llm_version}")
 
