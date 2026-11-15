@@ -8,6 +8,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from app.core.config import Settings, get_settings
 from app.infrastructure.llm import (
     LLMError,
+    LLMRequestTooLargeError,
     create_chat_model,
     invoke_structured_output,
 )
@@ -36,8 +37,13 @@ RUNTIME_SUMMARY_KEYS = (
     "language", "framework", "application_kind", "runtime",
     "runtime_version", "package_manager", "install_command",
     "build_command", "build_output", "entrypoint", "start_command", "port",
-    "system_packages", "notes",
+    "system_packages", "suggested_system_packages", "notes",
 )
+
+
+# (files listed, build-log excerpt chars) tried in order when the
+# provider rejects the repair prompt as too large.
+REPAIR_CONTEXT_STEPS = ((300, 6000), (80, 3000), (20, 1500))
 
 
 class DockerfileGenerationError(Exception):
@@ -110,24 +116,38 @@ def generate_repair(
     """Ask the LLM to repair the last failed Dockerfile."""
 
     last = attempts[-1]
+    failure = last.get("error_analysis") or {}
 
-    prompt = build_repair_prompt(
-        strategy=strategy,
-        runtime=summarize_runtime(runtime_config),
-        files=files,
-        previous_attempts=[summarize_attempt(item) for item in attempts[:-1]],
-        current_dockerfile=last.get("dockerfile", ""),
-        failure=last.get("error_analysis") or {},
-    )
+    for index, (max_files, max_excerpt) in enumerate(REPAIR_CONTEXT_STEPS):
 
-    result, llm_attempts = invoke_structured_output(
-        llm,
-        GeneratedDockerfile,
-        [SystemMessage(content=REPAIR_SYSTEM_PROMPT), HumanMessage(content=prompt)],
-        max_attempts=settings.LLM_MAX_OUTPUT_ATTEMPTS,
-        method=settings.LLM_STRUCTURED_OUTPUT_METHOD,
-        rate_limit_retries=settings.LLM_RATE_LIMIT_RETRIES,
-    )
+        trimmed = dict(failure)
+        if trimmed.get("excerpt"):
+            trimmed["excerpt"] = trimmed["excerpt"][-max_excerpt:]
+
+        prompt = build_repair_prompt(
+            strategy=strategy,
+            runtime=summarize_runtime(runtime_config),
+            files=files[:max_files],
+            previous_attempts=[summarize_attempt(item) for item in attempts[:-1]],
+            current_dockerfile=last.get("dockerfile", ""),
+            failure=trimmed,
+        )
+
+        try:
+            result, llm_attempts = invoke_structured_output(
+                llm,
+                GeneratedDockerfile,
+                [SystemMessage(content=REPAIR_SYSTEM_PROMPT), HumanMessage(content=prompt)],
+                max_attempts=settings.LLM_MAX_OUTPUT_ATTEMPTS,
+                method=settings.LLM_STRUCTURED_OUTPUT_METHOD,
+                rate_limit_retries=settings.LLM_RATE_LIMIT_RETRIES,
+            )
+            break
+
+        except LLMRequestTooLargeError:
+            if index == len(REPAIR_CONTEXT_STEPS) - 1:
+                raise
+            logger.warning("Repair prompt too large; reducing file list and log excerpt")
 
     return {
         "dockerfile": result.dockerfile,

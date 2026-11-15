@@ -26,6 +26,7 @@ from app.services.environment_analyzer.schema import (
 from app.services.environment_analyzer.services import (
     detect_external_services,
     detect_system_packages,
+    suggested_system_packages,
 )
 from app.services.environment_analyzer.versions import detect_runtime_version
 
@@ -145,10 +146,11 @@ def analyze_runtime(
         understanding.get("external_services", []),
     )
 
-    system_packages = detect_system_packages(
-        dependencies,
+    system_packages = detect_system_packages(dependencies, primary.runtime)
+
+    suggested_packages = suggested_system_packages(
         (understanding.get("dependencies") or {}).get("system_packages", []),
-        primary.runtime,
+        system_packages,
     )
 
     fields = asdict(output)
@@ -169,6 +171,7 @@ def analyze_runtime(
         environment_variables=variables,
         external_services=services,
         system_packages=system_packages,
+        suggested_system_packages=suggested_packages,
         other_components=[
             f"{component.root} ({component.runtime})"
             for component in components

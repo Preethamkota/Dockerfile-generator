@@ -130,13 +130,9 @@ def detect_external_services(
 
 def detect_system_packages(
     dependencies: list[str],
-    llm_packages: list[str],
     runtime: str = "python",
 ) -> list[str]:
-    """
-    OS packages required by dependencies. LLM suggestions are accepted
-    only if they are syntactically valid package names.
-    """
+    """OS packages known to be required by the project's dependencies."""
 
     packages: list[str] = []
 
@@ -149,9 +145,29 @@ def detect_system_packages(
                 if package not in packages:
                     packages.append(package)
 
-    for package in (llm_packages or [])[:MAX_LLM_SYSTEM_PACKAGES]:
-        if isinstance(package, str) and APT_PACKAGE.match(package):
-            if package not in packages:
-                packages.append(package)
-
     return packages
+
+
+def suggested_system_packages(
+    llm_packages: list[str],
+    known: list[str],
+) -> list[str]:
+    """
+    LLM-suggested OS packages, syntactically validated. They are not
+    installed in the first attempt (names are often outdated, e.g. taken
+    from old READMEs); the repair step may use them if a build log shows
+    a missing library.
+    """
+
+    suggestions: list[str] = []
+
+    for package in (llm_packages or [])[:MAX_LLM_SYSTEM_PACKAGES]:
+        if (
+            isinstance(package, str)
+            and APT_PACKAGE.match(package)
+            and package not in known
+            and package not in suggestions
+        ):
+            suggestions.append(package)
+
+    return suggestions
